@@ -7,20 +7,34 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+/** SpeakMate brand colours. Teal = calm and trustworthy, coral = friendly conversation. */
+export const Brand = {
+  teal: '#0E7C7B',
+  coral: '#FF6F59',
+  danger: '#D93636',
+} as const;
+
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#1B2A2A',
+    background: '#FBF8F4',
+    backgroundElement: '#F0EBE4',
+    backgroundSelected: '#E4DDD4',
+    textSecondary: '#5E6866',
+    /** Links and highlights on the background. */
+    tint: Brand.teal,
+    accent: '#E0533D',
+    secondaryButton: '#33403F',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#F4F1EC',
+    background: '#0F1717',
+    backgroundElement: '#1C2626',
+    backgroundSelected: '#283333',
+    textSecondary: '#A9B4B2',
+    tint: '#4FC3BF',
+    accent: '#FF8A78',
+    secondaryButton: '#33403F',
   },
 } as const;
 

@@ -7,9 +7,11 @@ import { LevelPicker } from '@/components/level-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
+import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/app-info';
 import type { Level } from '@/constants/levels';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { openLink } from '@/lib/open-link';
 
 export default function ProfileScreen() {
   const { session, profile, saveProfile, signOut } = useAuth();
@@ -47,7 +49,18 @@ export default function ProfileScreen() {
 
         <View style={styles.section}>
           <Button title="Blocked users" variant="secondary" onPress={() => router.push('/blocked')} />
-          <Button title="Sign out" variant="link" onPress={signOut} />
+          <Button title="Sign out" variant="secondary" onPress={signOut} />
+        </View>
+
+        <View style={styles.links}>
+          <Button title="Privacy Policy" variant="link" onPress={() => openLink(PRIVACY_URL)} />
+          <Button title="Terms of Use" variant="link" onPress={() => openLink(TERMS_URL)} />
+          <Button
+            title="Contact support"
+            variant="link"
+            onPress={() => openLink(`mailto:${SUPPORT_EMAIL}?subject=SpeakMate%20support`)}
+          />
+          <Button title="Delete account" variant="link" onPress={() => router.push('/delete-account')} />
         </View>
       </SafeAreaView>
     </ThemedView>
@@ -66,5 +79,6 @@ const styles = StyleSheet.create({
   },
   header: { gap: Spacing.one },
   section: { gap: Spacing.two },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing.two },
   error: { color: '#D93636' },
 });

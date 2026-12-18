@@ -8,6 +8,18 @@ export type Profile = {
   id: string;
   display_name: string;
   level: Level;
+  /** Set when the user confirmed they are 18+ and accepted the Terms and Privacy Policy. */
+  age_confirmed_at: string | null;
+  terms_accepted_at: string | null;
+};
+
+const PROFILE_COLUMNS = 'id, display_name, level, age_confirmed_at, terms_accepted_at';
+
+type ProfileInput = {
+  display_name: string;
+  level: Level;
+  /** Pass true when the user ticks the 18+ / terms box; records the time. */
+  acceptTerms?: boolean;
 };
 
 type AuthState = {
@@ -16,8 +28,10 @@ type AuthState = {
   session: Session | null;
   /** Null when the user is signed in but has not finished profile setup yet. */
   profile: Profile | null;
-  saveProfile: (values: { display_name: string; level: Level }) => Promise<void>;
+  saveProfile: (values: ProfileInput) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Permanently deletes the account on the server, then signs out. */
+  deleteAccount: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -25,7 +39,7 @@ const AuthContext = createContext<AuthState | null>(null);
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, display_name, level')
+    .select(PROFILE_COLUMNS)
     .eq('id', userId)
     .maybeSingle();
   if (error) throw error;
@@ -74,12 +88,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const saveProfile = useCallback(
-    async (values: { display_name: string; level: Level }) => {
+    async ({ acceptTerms, ...values }: ProfileInput) => {
       if (!session) throw new Error('Not signed in');
+      const now = new Date().toISOString();
+      const consent = acceptTerms ? { age_confirmed_at: now, terms_accepted_at: now } : {};
       const { data, error } = await supabase
         .from('profiles')
-        .upsert({ id: session.user.id, ...values })
-        .select('id, display_name, level')
+        .upsert({ id: session.user.id, ...values, ...consent })
+        .select(PROFILE_COLUMNS)
         .single();
       if (error) throw error;
       setProfile(data as Profile);
@@ -91,8 +107,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   }, []);
 
+  const deleteAccount = useCallback(async () => {
+    const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
+    if (error) throw new Error('Could not delete your account. Please try again.');
+    // The login no longer exists on the server; clear it on this device too.
+    await supabase.auth.signOut({ scope: 'local' });
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ loading, session, profile, saveProfile, signOut }}>
+    <AuthContext.Provider value={{ loading, session, profile, saveProfile, signOut, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   );

@@ -6,12 +6,16 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
+import { PRIVACY_URL, TERMS_URL } from '@/constants/app-info';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { openLink } from '@/lib/open-link';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignInScreen() {
+  const theme = useTheme();
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -118,6 +122,17 @@ export default function SignInScreen() {
               <Button title="Send a new code" variant="link" onPress={sendCode} disabled={busy} />
             </>
           )}
+          <ThemedText type="small" themeColor="textSecondary" style={styles.legal}>
+            SpeakMate is for adults (18+). By continuing you agree to our{' '}
+            <ThemedText type="small" style={{ color: theme.tint }} onPress={() => openLink(TERMS_URL)}>
+              Terms
+            </ThemedText>{' '}
+            and{' '}
+            <ThemedText type="small" style={{ color: theme.tint }} onPress={() => openLink(PRIVACY_URL)}>
+              Privacy Policy
+            </ThemedText>
+            .
+          </ThemedText>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </ThemedView>
@@ -130,4 +145,5 @@ const styles = StyleSheet.create({
   content: { flex: 1, justifyContent: 'center', gap: Spacing.four },
   header: { gap: Spacing.two },
   error: { color: '#D93636' },
+  legal: { textAlign: 'center' },
 });

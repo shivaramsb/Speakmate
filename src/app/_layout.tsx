@@ -35,7 +35,8 @@ function RootNavigator() {
   }
 
   const signedIn = Boolean(session);
-  const hasProfile = Boolean(profile);
+  // Setup is finished once the user has a name, a level, and has confirmed 18+ / accepted the terms.
+  const hasProfile = Boolean(profile?.age_confirmed_at && profile?.terms_accepted_at);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -51,6 +52,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="search" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="blocked" />
+        <Stack.Screen name="delete-account" />
         <Stack.Screen name="call" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       </Stack.Protected>
     </Stack>

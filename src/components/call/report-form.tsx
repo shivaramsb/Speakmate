@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
-import { Spacing } from '@/constants/theme';
+import { Brand, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { REPORT_REASONS, reportUser, type ReportReason } from '@/lib/safety';
 
@@ -53,7 +53,7 @@ export function ReportForm({ matchId, partnerName, onDone, onCancel }: Props) {
               onPress={() => setReason(item.value)}
               style={[
                 styles.reason,
-                { backgroundColor: selected ? '#208AEF' : theme.backgroundElement },
+                { backgroundColor: selected ? Brand.teal : theme.backgroundElement },
               ]}>
               <ThemedText style={selected && styles.selectedText}>{item.label}</ThemedText>
             </Pressable>
@@ -84,5 +84,5 @@ const styles = StyleSheet.create({
   reason: { padding: Spacing.three, borderRadius: Spacing.three },
   selectedText: { color: '#ffffff', fontWeight: '600' },
   details: { minHeight: 90, paddingTop: Spacing.three, textAlignVertical: 'top' },
-  error: { color: '#D93636' },
+  error: { color: Brand.danger },
 });

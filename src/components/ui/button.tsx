@@ -1,7 +1,8 @@
 import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Brand, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 type Props = Omit<PressableProps, 'children'> & {
   title: string;
@@ -10,13 +11,14 @@ type Props = Omit<PressableProps, 'children'> & {
 };
 
 const BACKGROUNDS = {
-  primary: '#208AEF',
-  secondary: '#3A3F47',
-  danger: '#D93636',
+  primary: Brand.teal,
+  secondary: '#33403F',
+  danger: Brand.danger,
   link: 'transparent',
 } as const;
 
 export function Button({ title, variant = 'primary', loading = false, disabled, style, ...rest }: Props) {
+  const theme = useTheme();
   const isDisabled = disabled || loading;
   return (
     <Pressable
@@ -31,7 +33,7 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
       {loading ? (
         <ActivityIndicator color="#ffffff" />
       ) : (
-        <ThemedText style={variant === 'link' ? styles.linkText : styles.text}>{title}</ThemedText>
+        <ThemedText style={variant === 'link' ? [styles.linkText, { color: theme.tint }] : styles.text}>{title}</ThemedText>
       )}
     </Pressable>
   );
@@ -46,5 +48,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: { color: '#ffffff', fontWeight: '700', fontSize: 17 },
-  linkText: { color: '#208AEF', fontWeight: '600' },
+  linkText: { fontWeight: '600' },
 });

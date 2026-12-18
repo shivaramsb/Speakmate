@@ -1,20 +1,27 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LevelPicker } from '@/components/level-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { TextField } from '@/components/ui/text-field';
+import { MINIMUM_AGE, PRIVACY_URL, TERMS_URL } from '@/constants/app-info';
 import type { Level } from '@/constants/levels';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Brand, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
+import { openLink } from '@/lib/open-link';
 
 export default function ProfileSetupScreen() {
-  const { saveProfile, signOut } = useAuth();
-  const [name, setName] = useState('');
-  const [level, setLevel] = useState<Level>('beginner');
+  const theme = useTheme();
+  const { profile, saveProfile, signOut } = useAuth();
+  // Existing users who signed up before the consent step start with their saved details.
+  const [name, setName] = useState(profile?.display_name ?? '');
+  const [level, setLevel] = useState<Level>(profile?.level ?? 'beginner');
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,48 +32,68 @@ export default function ProfileSetupScreen() {
       setError('Name must be 2 to 30 characters.');
       return;
     }
+    if (!agreed) {
+      setError(`Please confirm you are ${MINIMUM_AGE} or older and accept the terms.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       // On success the root layout switches to the Home screen automatically.
-      await saveProfile({ display_name: cleanName, level });
+      await saveProfile({ display_name: cleanName, level, acceptTerms: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save. Please try again.');
       setBusy(false);
     }
   }
 
+  const link = { color: theme.tint, fontWeight: '600' as const };
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.content}>
-          <View style={styles.header}>
-            <ThemedText type="title">About you</ThemedText>
-            <ThemedText themeColor="textSecondary">
-              Your partners will see your first name. Pick your level so we can match you well.
-            </ThemedText>
-          </View>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <View style={styles.header}>
+              <ThemedText type="title">About you</ThemedText>
+              <ThemedText themeColor="textSecondary">
+                Your partners will see your first name. Pick your level so we can match you well.
+              </ThemedText>
+            </View>
 
-          <TextField
-            label="First name"
-            value={name}
-            onChangeText={setName}
-            placeholder="e.g. Rahul"
-            autoCapitalize="words"
-            autoComplete="given-name"
-            maxLength={30}
-          />
+            <TextField
+              label="First name"
+              value={name}
+              onChangeText={setName}
+              placeholder="e.g. Rahul"
+              autoCapitalize="words"
+              autoComplete="given-name"
+              maxLength={30}
+            />
 
-          <View style={styles.section}>
-            <ThemedText type="smallBold">Your English level</ThemedText>
-            <LevelPicker value={level} onChange={setLevel} disabled={busy} />
-          </View>
+            <View style={styles.section}>
+              <ThemedText type="smallBold">Your English level</ThemedText>
+              <LevelPicker value={level} onChange={setLevel} disabled={busy} />
+            </View>
 
-          {error && <ThemedText style={styles.error}>{error}</ThemedText>}
-          <Button title="Continue" onPress={save} loading={busy} />
-          <Button title="Sign out" variant="link" onPress={signOut} disabled={busy} />
+            <Checkbox checked={agreed} onChange={setAgreed}>
+              <ThemedText>
+                I am {MINIMUM_AGE} or older and I agree to the{' '}
+                <ThemedText style={link} onPress={() => openLink(TERMS_URL)}>
+                  Terms of Use
+                </ThemedText>{' '}
+                and{' '}
+                <ThemedText style={link} onPress={() => openLink(PRIVACY_URL)}>
+                  Privacy Policy
+                </ThemedText>
+                .
+              </ThemedText>
+            </Checkbox>
+
+            {error && <ThemedText style={styles.error}>{error}</ThemedText>}
+            <Button title="Continue" onPress={save} loading={busy} disabled={!agreed} />
+            <Button title="Sign out" variant="link" onPress={signOut} disabled={busy} />
+          </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </ThemedView>
@@ -75,9 +102,10 @@ export default function ProfileSetupScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, flexDirection: 'row', justifyContent: 'center' },
-  safeArea: { flex: 1, maxWidth: MaxContentWidth, paddingHorizontal: Spacing.four },
-  content: { flex: 1, justifyContent: 'center', gap: Spacing.four },
+  safeArea: { flex: 1, maxWidth: MaxContentWidth },
+  flex: { flex: 1 },
+  content: { flexGrow: 1, justifyContent: 'center', gap: Spacing.four, padding: Spacing.four },
   header: { gap: Spacing.two },
   section: { gap: Spacing.two },
-  error: { color: '#D93636' },
+  error: { color: Brand.danger },
 });

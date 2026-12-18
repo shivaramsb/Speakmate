@@ -36,7 +36,7 @@ export function TopicCard({ matchId, level }: Props) {
 
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-      <ThemedText type="smallBold" themeColor="textSecondary">
+      <ThemedText type="smallBold" themeColor="accent">
         💬 TALK ABOUT
       </ThemedText>
       <ThemedText type="subtitle" style={styles.topic}>
