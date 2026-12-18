@@ -1,30 +1,27 @@
-import { router } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { LiveKitRoom, RoomAudioRenderer } from '@livekit/components-react';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { CallScreen, type RoomProps } from '@/components/call/call-screen';
 
-// Web version of the call screen: LiveKit's React Native module does not run in a browser.
-export default function CallScreenWeb() {
+// Browser version of the call screen, used for testing on a PC.
+// The browser asks for microphone permission itself when the call connects.
+function WebRoom({ url, token, onEnd, onError, children }: RoomProps) {
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText style={styles.center}>Voice calls work in the SpeakMate phone app only.</ThemedText>
-      <Pressable style={styles.button} onPress={() => router.back()}>
-        <ThemedText style={styles.buttonText}>Go back</ThemedText>
-      </Pressable>
-    </ThemedView>
+    <LiveKitRoom
+      serverUrl={url}
+      token={token}
+      connect
+      audio
+      video={false}
+      style={{ display: 'flex', flex: 1 }}
+      onError={(e) => onError(e.message)}
+      onDisconnected={() => onEnd('you-left')}>
+      {/* Plays the partner's voice in the browser. */}
+      <RoomAudioRenderer />
+      {children}
+    </LiveKitRoom>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.four, padding: Spacing.four },
-  center: { textAlign: 'center' },
-  button: {
-    backgroundColor: '#3A3F47',
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.four,
-    borderRadius: Spacing.five,
-  },
-  buttonText: { color: '#ffffff', fontWeight: '600' },
-});
+export default function WebCallScreen() {
+  return <CallScreen Room={WebRoom} />;
+}

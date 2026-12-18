@@ -49,6 +49,7 @@ function RootNavigator() {
 
       <Stack.Protected guard={signedIn && hasProfile}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="search" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="call" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       </Stack.Protected>
     </Stack>

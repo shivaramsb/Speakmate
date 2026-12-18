@@ -28,8 +28,7 @@ export default function HomeScreen() {
           </ThemedText>
         </View>
 
-        {/* For now this opens a test call. Next it will join the matching queue for profile.level. */}
-        <Button title="Find a partner" onPress={() => router.push('/call')} />
+        <Button title="Find a partner" onPress={() => router.push('/search')} />
       </SafeAreaView>
     </ThemedView>
   );

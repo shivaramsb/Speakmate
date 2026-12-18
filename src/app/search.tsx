@@ -1,0 +1,86 @@
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Button } from '@/components/ui/button';
+import { LEVELS } from '@/constants/levels';
+import { Spacing } from '@/constants/theme';
+import { useAuth } from '@/lib/auth';
+import { findMatch, leaveQueue } from '@/lib/matching';
+
+const POLL_MS = 3000;
+
+export default function SearchScreen() {
+  const { profile } = useAuth();
+  const [seconds, setSeconds] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const matched = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function poll() {
+      try {
+        const match = await findMatch();
+        if (!active) return;
+        if (match) {
+          matched.current = true;
+          router.replace({ pathname: '/call', params: { matchId: match.matchId } });
+          return;
+        }
+        setError(null);
+      } catch (e) {
+        if (!active) return;
+        setError(e instanceof Error ? e.message : 'Connection problem. Retrying…');
+      }
+      timer = setTimeout(poll, POLL_MS);
+    }
+
+    poll();
+    const clock = setInterval(() => setSeconds((s) => s + 1), 1000);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      clearInterval(clock);
+      if (!matched.current) leaveQueue();
+    };
+  }, []);
+
+  const levelLabel = LEVELS.find((l) => l.value === profile?.level)?.label ?? '';
+
+  return (
+    <ThemedView style={styles.container}>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.center}>
+          <ActivityIndicator size="large" />
+          <ThemedText type="subtitle" style={styles.text}>
+            Finding a partner…
+          </ThemedText>
+          <ThemedText themeColor="textSecondary" style={styles.text}>
+            Looking for {levelLabel.toLowerCase()} speakers · {seconds}s
+          </ThemedText>
+          {seconds >= 60 && (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.text}>
+              Not many people are online right now. Keep waiting or try again later.
+            </ThemedText>
+          )}
+          {error && <ThemedText style={styles.error}>{error}</ThemedText>}
+        </View>
+        <Button title="Cancel" variant="secondary" onPress={() => router.back()} />
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  safeArea: { flex: 1, padding: Spacing.four, justifyContent: 'space-between' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
+  text: { textAlign: 'center' },
+  error: { color: '#D93636', textAlign: 'center' },
+});
