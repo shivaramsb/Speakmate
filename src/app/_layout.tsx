@@ -1,8 +1,9 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { AuthProvider, useAuth } from '@/lib/auth';
 import { setupLiveKit } from '@/lib/livekit-setup';
 
 setupLiveKit();
@@ -13,11 +14,47 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="call" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-      </Stack>
+      <AuthProvider>
+        <AnimatedSplashOverlay />
+        <RootNavigator />
+      </AuthProvider>
     </ThemeProvider>
   );
 }
+
+// Shows sign-in, profile setup, or the app depending on the user's state.
+function RootNavigator() {
+  const { loading, session, profile } = useAuth();
+
+  if (loading) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
+  const signedIn = Boolean(session);
+  const hasProfile = Boolean(profile);
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="sign-in" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={signedIn && !hasProfile}>
+        <Stack.Screen name="profile-setup" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={signedIn && hasProfile}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="call" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+});
