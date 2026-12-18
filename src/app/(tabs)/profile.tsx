@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -44,7 +45,10 @@ export default function ProfileScreen() {
           {error && <ThemedText style={styles.error}>{error}</ThemedText>}
         </View>
 
-        <Button title="Sign out" variant="secondary" onPress={signOut} />
+        <View style={styles.section}>
+          <Button title="Blocked users" variant="secondary" onPress={() => router.push('/blocked')} />
+          <Button title="Sign out" variant="link" onPress={signOut} />
+        </View>
       </SafeAreaView>
     </ThemedView>
   );

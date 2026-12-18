@@ -16,17 +16,21 @@ import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { Spacing } from '@/constants/theme';
 import { endMatch, getCallToken } from '@/lib/matching';
+import { blockUser } from '@/lib/safety';
+
+import { ReportForm } from './report-form';
 
 /** How long to wait for the partner to join before giving up. */
 const NO_SHOW_MS = 30_000;
 
-type EndReason = 'you-left' | 'partner-left' | 'no-show' | 'error';
+type EndReason = 'you-left' | 'partner-left' | 'no-show' | 'error' | 'reported';
 
 const END_MESSAGES: Record<EndReason, string> = {
   'you-left': 'Call ended. Nice practice! 🎉',
   'partner-left': 'Your partner left the call.',
   'no-show': "Your partner didn't join. Let's find someone else.",
   error: 'Something went wrong with the call.',
+  reported: 'Call ended.',
 };
 
 export type RoomProps = {
@@ -51,12 +55,16 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
   const [connection, setConnection] = useState<{ url: string; token: string } | null>(null);
   const [ended, setEnded] = useState<{ reason: EndReason; detail?: string } | null>(null);
   const endedRef = useRef(false);
+  const [partnerName, setPartnerName] = useState<string | null>(null);
+  const [safety, setSafety] = useState<'none' | 'reporting' | 'reported' | 'blocking' | 'blocked'>('none');
+  const [safetyError, setSafetyError] = useState<string | null>(null);
 
   const finish = useCallback(
     (reason: EndReason, detail?: string) => {
       if (endedRef.current) return;
       endedRef.current = true;
       setEnded({ reason, detail });
+      if (reason === 'reported') setSafety('reporting');
       if (matchId) endMatch(matchId);
     },
     [matchId],
@@ -82,7 +90,36 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function block() {
+    if (!matchId) return;
+    setSafety('blocking');
+    setSafetyError(null);
+    try {
+      await blockUser(matchId);
+      setSafety('blocked');
+    } catch (e) {
+      setSafety('none');
+      setSafetyError(e instanceof Error ? e.message : 'Could not block.');
+    }
+  }
+
+  if (ended && safety === 'reporting' && matchId) {
+    return (
+      <ThemedView style={styles.container}>
+        <SafeAreaView style={styles.container}>
+          <ReportForm
+            matchId={matchId}
+            partnerName={partnerName ?? 'your partner'}
+            onDone={() => setSafety('reported')}
+            onCancel={() => setSafety('none')}
+          />
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
+
   if (ended) {
+    const name = partnerName ?? 'your partner';
     return (
       <Centered>
         <ThemedText type="subtitle" style={styles.text}>
@@ -93,8 +130,37 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
             {ended.detail}
           </ThemedText>
         )}
+        {safety === 'reported' && (
+          <ThemedText themeColor="textSecondary" style={styles.text}>
+            Thank you for reporting. {name} is blocked and our team will review it.
+          </ThemedText>
+        )}
+        {safety === 'blocked' && (
+          <ThemedText themeColor="textSecondary" style={styles.text}>
+            {name} is blocked. You won&apos;t be matched again.
+          </ThemedText>
+        )}
+        {safetyError && <ThemedText style={styles.error}>{safetyError}</ThemedText>}
         <View style={styles.stack}>
           <Button title="Find another partner" onPress={() => router.replace('/search')} />
+          {partnerName && matchId && (safety === 'none' || safety === 'blocking') && (
+            <View style={styles.row}>
+              <Button
+                title={`Block ${partnerName}`}
+                variant="secondary"
+                loading={safety === 'blocking'}
+                onPress={block}
+                style={styles.flex}
+              />
+              <Button
+                title="Report"
+                variant="secondary"
+                disabled={safety === 'blocking'}
+                onPress={() => setSafety('reporting')}
+                style={styles.flex}
+              />
+            </View>
+          )}
           <Button title="Back to home" variant="link" onPress={() => router.back()} />
         </View>
       </Centered>
@@ -116,12 +182,18 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
       token={connection.token}
       onEnd={finish}
       onError={(message) => finish('error', message)}>
-      <CallControls onEnd={finish} />
+      <CallControls onEnd={finish} onPartner={setPartnerName} />
     </Room>
   );
 }
 
-function CallControls({ onEnd }: { onEnd: (reason: EndReason) => void }) {
+function CallControls({
+  onEnd,
+  onPartner,
+}: {
+  onEnd: (reason: EndReason) => void;
+  onPartner: (name: string) => void;
+}) {
   const state = useConnectionState();
   const partners = useRemoteParticipants();
   const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
@@ -130,9 +202,12 @@ function CallControls({ onEnd }: { onEnd: (reason: EndReason) => void }) {
 
   // Partner joined, then left.
   useEffect(() => {
-    if (partner) partnerJoined.current = true;
+    if (partner) {
+      partnerJoined.current = true;
+      onPartner(partner.name || 'your partner');
+    }
     else if (partnerJoined.current) onEnd('partner-left');
-  }, [partner, onEnd]);
+  }, [partner, onEnd, onPartner]);
 
   // Partner never showed up.
   useEffect(() => {
@@ -173,6 +248,7 @@ function CallControls({ onEnd }: { onEnd: (reason: EndReason) => void }) {
         />
         <Button title="End call" variant="danger" onPress={() => onEnd('you-left')} />
       </View>
+      {partner && <Button title="Report a problem" variant="link" onPress={() => onEnd('reported')} />}
     </Centered>
   );
 }
@@ -216,4 +292,6 @@ const styles = StyleSheet.create({
   indicators: { gap: Spacing.one, minHeight: 48 },
   hidden: { opacity: 0 },
   stack: { alignSelf: 'stretch', gap: Spacing.two },
+  flex: { flex: 1 },
+  error: { color: '#D93636', textAlign: 'center' },
 });

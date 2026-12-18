@@ -14,3 +14,8 @@ These settings live in the Supabase dashboard, not in code. Redo them for any ne
    - Body: `<h2>Your SpeakMate code</h2><p>Enter this code in the app: <strong>{{ .Token }}</strong></p>`
 3. **Confirm email: OFF**: Authentication > Sign In / Providers > Email. With it on, new users get the
    "Confirm signup" link email instead of a code. Typing the emailed code still proves the address.
+
+## Safety (reports, blocks, suspensions)
+- Review reports: Table Editor > `reports`. Set `reviewed_at` when you have handled one.
+- Automatic suspensions (3+ reporters in 7 days) appear in `suspensions`. To lift one early, delete its row.
+- To suspend someone manually, insert a row in `suspensions` with `suspended_until` in the future.

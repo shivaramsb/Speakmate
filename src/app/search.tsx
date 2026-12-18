@@ -10,6 +10,7 @@ import { LEVELS } from '@/constants/levels';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { findMatch, leaveQueue } from '@/lib/matching';
+import { suspendedUntil } from '@/lib/safety';
 
 const POLL_MS = 3000;
 
@@ -17,6 +18,7 @@ export default function SearchScreen() {
   const { profile } = useAuth();
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [suspended, setSuspended] = useState<string | null>(null);
   const matched = useRef(false);
 
   useEffect(() => {
@@ -35,6 +37,11 @@ export default function SearchScreen() {
         setError(null);
       } catch (e) {
         if (!active) return;
+        const until = suspendedUntil(e);
+        if (until) {
+          setSuspended(until);
+          return; // stop searching
+        }
         setError(e instanceof Error ? e.message : 'Connection problem. Retrying…');
       }
       timer = setTimeout(poll, POLL_MS);
@@ -52,6 +59,25 @@ export default function SearchScreen() {
   }, []);
 
   const levelLabel = LEVELS.find((l) => l.value === profile?.level)?.label ?? '';
+
+  if (suspended) {
+    return (
+      <ThemedView style={styles.container}>
+        <SafeAreaView style={styles.safeArea}>
+          <View style={styles.center}>
+            <ThemedText type="subtitle" style={styles.text}>
+              Your account is paused
+            </ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.text}>
+              Several people reported problems in calls with you, so matching is paused until {suspended}.
+              Please be kind and respectful to your partners.
+            </ThemedText>
+          </View>
+          <Button title="Back" variant="secondary" onPress={() => router.back()} />
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
 
   return (
     <ThemedView style={styles.container}>
