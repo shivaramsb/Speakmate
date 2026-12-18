@@ -1,56 +1,41 @@
-# Welcome to your Expo app 👋
+# SpeakMate
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Practice spoken English with real people in short voice calls, matched by level.
 
-## Get started
+Built with **React Native + Expo** (Android and iOS), **Supabase** (login, database) and **LiveKit** (voice calls).
 
-1. Install dependencies
+## Setup
 
-   ```bash
-   npm install
-   ```
+1. Install [Node.js LTS](https://nodejs.org), then run `npm install`.
+2. Copy `.env.example` to `.env` and fill in your Supabase and LiveKit values.
+3. Copy `.env.server.example` to `.env.server` and fill in your LiveKit API key and secret.
+   This file is secret: it is git-ignored and is never bundled into the app.
+4. Set up Supabase: see [supabase/SETUP.md](supabase/SETUP.md).
 
-2. Start the app
+## Run on an Android phone
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+The app uses native modules (LiveKit), so it needs a **development build**, not Expo Go.
 
 ```bash
-npm run reset-project
+npx eas-cli@latest build --profile development --platform android   # only when native libraries change
+npx expo start                                                     # daily: start the dev server
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Install the APK from the build page on your phone, open SpeakMate and connect to the dev server.
 
-### Other setup steps
+## Useful commands
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Command | What it does |
+|---|---|
+| `npm run token` | Writes a 24-hour LiveKit test token into `.env` |
+| `npm run token -- phone2` | Prints a test token for a second participant |
+| `npx expo lint` | Lint |
+| `npx tsc --noEmit` | Typecheck |
 
-## Learn more
+## Project layout
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `src/app/` — screens (Expo Router: every file is a route)
+- `src/components/` — reusable UI
+- `src/lib/` — Supabase client, auth, LiveKit setup
+- `supabase/migrations/` — database SQL
+- `scripts/` — developer scripts
