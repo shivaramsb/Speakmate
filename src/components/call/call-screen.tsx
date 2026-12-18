@@ -18,6 +18,7 @@ import type { Level } from '@/constants/levels';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { endMatch, getCallToken } from '@/lib/matching';
+import { formatDuration, ratePartner, startMatch, STREAK_MINUTES, xpForCall } from '@/lib/progress';
 import { blockUser } from '@/lib/safety';
 
 import { ReportForm } from './report-form';
@@ -57,17 +58,29 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
   const { profile } = useAuth();
   const [connection, setConnection] = useState<{ url: string; token: string } | null>(null);
-  const [ended, setEnded] = useState<{ reason: EndReason; detail?: string } | null>(null);
+  const [ended, setEnded] = useState<{ reason: EndReason; detail?: string; talkSeconds: number } | null>(null);
   const endedRef = useRef(false);
   const [partnerName, setPartnerName] = useState<string | null>(null);
   const [safety, setSafety] = useState<'none' | 'reporting' | 'reported' | 'blocking' | 'blocked'>('none');
   const [safetyError, setSafetyError] = useState<string | null>(null);
+  // When both people were connected (talk time starts). Ref for finish(), state for the timer.
+  const startedAtRef = useRef<number | null>(null);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+
+  const markStarted = useCallback(() => {
+    if (startedAtRef.current || !matchId) return;
+    const now = Date.now();
+    startedAtRef.current = now;
+    setStartedAt(now);
+    startMatch(matchId);
+  }, [matchId]);
 
   const finish = useCallback(
     (reason: EndReason, detail?: string) => {
       if (endedRef.current) return;
       endedRef.current = true;
-      setEnded({ reason, detail });
+      const talkSeconds = startedAtRef.current ? (Date.now() - startedAtRef.current) / 1000 : 0;
+      setEnded({ reason, detail, talkSeconds });
       if (reason === 'reported') setSafety('reporting');
       if (matchId) endMatch(matchId);
     },
@@ -134,6 +147,10 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
             {ended.detail}
           </ThemedText>
         )}
+        {ended.talkSeconds >= 60 && <CallSummary seconds={ended.talkSeconds} />}
+        {partnerName && matchId && startedAt && safety === 'none' && (
+          <RatePartner matchId={matchId} name={partnerName} />
+        )}
         {safety === 'reported' && (
           <ThemedText themeColor="textSecondary" style={styles.text}>
             Thank you for reporting. {name} is blocked and our team will review it.
@@ -189,8 +206,10 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
       <CallControls
         matchId={matchId}
         level={profile?.level ?? 'beginner'}
+        startedAt={startedAt}
         onEnd={finish}
         onPartner={setPartnerName}
+        onStarted={markStarted}
       />
     </Room>
   );
@@ -199,13 +218,17 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
 function CallControls({
   matchId,
   level,
+  startedAt,
   onEnd,
   onPartner,
+  onStarted,
 }: {
   matchId: string;
   level: Level;
+  startedAt: number | null;
   onEnd: (reason: EndReason) => void;
   onPartner: (name: string) => void;
+  onStarted: () => void;
 }) {
   const state = useConnectionState();
   const partners = useRemoteParticipants();
@@ -218,9 +241,10 @@ function CallControls({
     if (partner) {
       partnerJoined.current = true;
       onPartner(partner.name || 'your partner');
+      onStarted();
     }
     else if (partnerJoined.current) onEnd('partner-left');
-  }, [partner, onEnd, onPartner]);
+  }, [partner, onEnd, onPartner, onStarted]);
 
   // Partner never showed up.
   useEffect(() => {
@@ -243,6 +267,7 @@ function CallControls({
       <ThemedText type="subtitle" style={styles.text}>
         {status}
       </ThemedText>
+      {partner && startedAt && <CallTimer startedAt={startedAt} />}
       {partner && <TopicCard matchId={matchId} level={level} />}
       <AudioUnlock />
       <View style={styles.indicators}>
@@ -259,6 +284,80 @@ function CallControls({
       </View>
       {partner && <Button title="Report a problem" variant="link" onPress={() => onEnd('reported')} />}
     </Centered>
+  );
+}
+
+/** Elapsed talk time, updated every second. */
+function CallTimer({ startedAt }: { startedAt: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <ThemedText themeColor="textSecondary" style={styles.timer}>
+      ⏱ {formatDuration((now - startedAt) / 1000)}
+    </ThemedText>
+  );
+}
+
+/** "You talked for 06:12 · +11 XP" after a call. */
+function CallSummary({ seconds }: { seconds: number }) {
+  const xp = xpForCall(seconds);
+  return (
+    <View style={styles.summary}>
+      <ThemedText style={styles.text}>
+        You talked for <ThemedText style={styles.bold}>{formatDuration(seconds)}</ThemedText>
+      </ThemedText>
+      {xp > 0 && (
+        <ThemedText type="subtitle" themeColor="accent" style={styles.text}>
+          +{xp} XP
+        </ThemedText>
+      )}
+      {seconds < STREAK_MINUTES * 60 && (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.text}>
+          Talk for {STREAK_MINUTES}+ minutes to count towards your streak.
+        </ThemedText>
+      )}
+    </View>
+  );
+}
+
+/** Thumbs up / down for the partner. Low-rated users are matched last. */
+function RatePartner({ matchId, name }: { matchId: string; name: string }) {
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function rate(positive: boolean) {
+    setChoice(positive);
+    setError(null);
+    try {
+      await ratePartner(matchId, positive);
+    } catch (e) {
+      setChoice(null);
+      setError(e instanceof Error ? e.message : 'Could not save your rating.');
+    }
+  }
+
+  if (choice === true) {
+    return <ThemedText themeColor="textSecondary" style={styles.text}>Thanks! Glad you enjoyed it. 😊</ThemedText>;
+  }
+  if (choice === false) {
+    return (
+      <ThemedText themeColor="textSecondary" style={styles.text}>
+        Sorry about that. If {name} broke the rules, please block or report them below.
+      </ThemedText>
+    );
+  }
+  return (
+    <View style={styles.rating}>
+      <ThemedText style={styles.text}>How was your call with {name}?</ThemedText>
+      <View style={styles.row}>
+        <Button title="👍 Good" variant="secondary" onPress={() => rate(true)} style={styles.flex} />
+        <Button title="👎 Not good" variant="secondary" onPress={() => rate(false)} style={styles.flex} />
+      </View>
+      {error && <ThemedText style={styles.error}>{error}</ThemedText>}
+    </View>
   );
 }
 
@@ -302,5 +401,9 @@ const styles = StyleSheet.create({
   hidden: { opacity: 0 },
   stack: { alignSelf: 'stretch', gap: Spacing.two },
   flex: { flex: 1 },
+  timer: { fontVariant: ['tabular-nums'], fontSize: 18 },
+  summary: { alignItems: 'center', gap: Spacing.one },
+  rating: { alignSelf: 'stretch', gap: Spacing.two },
+  bold: { fontWeight: '700' },
   error: { color: '#D93636', textAlign: 'center' },
 });

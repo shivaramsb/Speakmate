@@ -8,28 +8,29 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
 
 ### Done
 - **Email login with a 6-digit code**, plus profile setup (first name and English level: beginner, intermediate or advanced)
+- **18+ confirmation** and acceptance of the Terms of Use and Privacy Policy
 - **Partner matching**: "Find a partner" pairs two people at the same level who are searching at the same time
 - **Private voice calls** for each pair, with secure call tokens issued by the server
-- **Call screen**: partner's name, mute, end call, speaking indicators, "partner didn't join" and "partner left" handling, and "Find another partner" afterwards
+- **Call screen**: partner's name, call timer, mute, end call, speaking indicators, "partner didn't join" and "partner left" handling
 - **Topic cards**: both people see the same conversation prompt for their level; either can tap "Next topic"
+- **After each call**: talk time, XP earned, 👍/👎 partner rating, block or report, "Find another partner"
+- **Progress**: XP and levels, daily streaks (2+ minute call per day), total minutes talked
 - **Safety**:
   - Report during or after a call (reporting also blocks)
   - Block, plus a Blocked users list with unblock
   - Automatic 7-day suspension after reports from 3 different people
-- **Profile tab**: change level, see blocked users, sign out
+  - Low-rated users are matched last
+- **Account**: change level, blocked users, sign out, delete account (in the app or via the website)
+- **Website** ([docs/](docs/), GitHub Pages): Privacy Policy, Terms of Use, account deletion
+- **Branding**: teal and coral theme, light and dark mode, two-bubble app icon and splash screen
 - **Web version** for testing on a PC (calls work in Chrome)
 
-### Planned before the first Play Store release
-- App name, icon and colors
-- Privacy policy and terms of use
-
-### Planned after launch
-- Call timer and partner rating after each call
-- AI feedback after calls (grammar, better phrases, fluency score), as a premium feature
+### In progress
+- Push notifications ("people are online now", streak reminders)
 - AI practice partner when nobody is online
+- AI feedback after calls (grammar, better phrases, fluency score), as a premium feature
+- Google and phone number login
 - Subscriptions (RevenueCat)
-- Phone number and Google login
-- Streaks, XP and levels
 
 ## Setup
 
@@ -54,8 +55,9 @@ Install the APK from the build page on your phone, open SpeakMate and connect to
 
 | Command | What it does |
 |---|---|
-| `npm run token` | Writes a 24-hour LiveKit test token into `.env` |
-| `npm run token -- phone2` | Prints a test token for a second participant |
+| `npm run token` | Prints a 24-hour LiveKit test token |
+| `npm run calls` | Shows live calls and who is sending audio |
+| `npm run brand` | Regenerates the app icon, splash and favicon |
 | `npx expo lint` | Lint |
 | `npx tsc --noEmit` | Typecheck |
 
