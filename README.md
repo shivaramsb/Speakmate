@@ -4,6 +4,33 @@ Practice spoken English with real people in short voice calls, matched by level.
 
 Built with **React Native + Expo** (Android and iOS), **Supabase** (login, database) and **LiveKit** (voice calls).
 
+## Features
+
+### Done
+- **Email login with a 6-digit code**, plus profile setup (first name and English level: beginner, intermediate or advanced)
+- **Partner matching**: "Find a partner" pairs two people at the same level who are searching at the same time
+- **Private voice calls** for each pair, with secure call tokens issued by the server
+- **Call screen**: partner's name, mute, end call, speaking indicators, "partner didn't join" and "partner left" handling, and "Find another partner" afterwards
+- **Topic cards**: both people see the same conversation prompt for their level; either can tap "Next topic"
+- **Safety**:
+  - Report during or after a call (reporting also blocks)
+  - Block, plus a Blocked users list with unblock
+  - Automatic 7-day suspension after reports from 3 different people
+- **Profile tab**: change level, see blocked users, sign out
+- **Web version** for testing on a PC (calls work in Chrome)
+
+### Planned before the first Play Store release
+- App name, icon and colors
+- Privacy policy and terms of use
+
+### Planned after launch
+- Call timer and partner rating after each call
+- AI feedback after calls (grammar, better phrases, fluency score), as a premium feature
+- AI practice partner when nobody is online
+- Subscriptions (RevenueCat)
+- Phone number and Google login
+- Streaks, XP and levels
+
 ## Setup
 
 1. Install [Node.js LTS](https://nodejs.org), then run `npm install`.

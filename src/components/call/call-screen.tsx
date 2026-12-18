@@ -14,11 +14,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
+import type { Level } from '@/constants/levels';
 import { Spacing } from '@/constants/theme';
+import { useAuth } from '@/lib/auth';
 import { endMatch, getCallToken } from '@/lib/matching';
 import { blockUser } from '@/lib/safety';
 
 import { ReportForm } from './report-form';
+import { TopicCard } from './topic-card';
 
 /** How long to wait for the partner to join before giving up. */
 const NO_SHOW_MS = 30_000;
@@ -52,6 +55,7 @@ type Props = {
 
 export function CallScreen({ prepare, cleanup, Room }: Props) {
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
+  const { profile } = useAuth();
   const [connection, setConnection] = useState<{ url: string; token: string } | null>(null);
   const [ended, setEnded] = useState<{ reason: EndReason; detail?: string } | null>(null);
   const endedRef = useRef(false);
@@ -182,15 +186,24 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
       token={connection.token}
       onEnd={finish}
       onError={(message) => finish('error', message)}>
-      <CallControls onEnd={finish} onPartner={setPartnerName} />
+      <CallControls
+        matchId={matchId}
+        level={profile?.level ?? 'beginner'}
+        onEnd={finish}
+        onPartner={setPartnerName}
+      />
     </Room>
   );
 }
 
 function CallControls({
+  matchId,
+  level,
   onEnd,
   onPartner,
 }: {
+  matchId: string;
+  level: Level;
   onEnd: (reason: EndReason) => void;
   onPartner: (name: string) => void;
 }) {
@@ -230,11 +243,7 @@ function CallControls({
       <ThemedText type="subtitle" style={styles.text}>
         {status}
       </ThemedText>
-      {partner && (
-        <ThemedText themeColor="textSecondary" style={styles.text}>
-          Tip: introduce yourself and ask where they are from.
-        </ThemedText>
-      )}
+      {partner && <TopicCard matchId={matchId} level={level} />}
       <AudioUnlock />
       <View style={styles.indicators}>
         {partner && <SpeakingIndicator participant={partner} label={`🔊 ${partner.name || 'Partner'} is speaking`} />}
