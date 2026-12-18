@@ -1,14 +1,11 @@
-import { registerGlobals } from '@livekit/react-native';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { Platform, useColorScheme } from 'react-native';
+import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { setupLiveKit } from '@/lib/livekit-setup';
 
-// LiveKit needs its WebRTC globals installed once, before any call starts.
-if (Platform.OS !== 'web') {
-  registerGlobals();
-}
+setupLiveKit();
 
 SplashScreen.preventAutoHideAsync();
 
