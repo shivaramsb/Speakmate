@@ -10,12 +10,10 @@
 import Anthropic from 'npm:@anthropic-ai/sdk@1';
 import { withSupabase } from 'npm:@supabase/server@1';
 
+import { FEEDBACK_SCHEMA, feedbackSystem, textOf } from '../_shared/feedback.ts';
+import { LIMITS } from '../_shared/limits.ts';
+
 const MODEL = 'claude-opus-5-5';
-// Daily limits per user. Keep in sync with src/constants/plans.ts.
-const LIMITS = {
-  free: { reply: 15, feedback: 1 }, // about one short session a day
-  premium: { reply: 150, feedback: 10 },
-};
 const MAX_MESSAGES = 60;
 const MAX_TEXT = 500;
 // Token savers: the partner only needs the recent conversation to reply, and feedback only
@@ -51,48 +49,6 @@ How to talk:
 - Be warm and encouraging. Keep the conversation friendly and appropriate for adults practising English. If the learner asks for something unrelated to practising English, kindly steer back to the conversation.`;
 }
 
-function feedbackSystem(level: string) {
-  return `You are an experienced, encouraging English teacher. You will read a voice practice conversation between a learner and an AI partner. The learner's words came through speech recognition, so ignore missing punctuation, capital letters and obvious recognition errors; focus on grammar, word choice and fluency.
-The learner's level is ${level}. Judge only the LEARNER's lines.
-
-Give:
-- score: fluency and accuracy from 1 to 10 for their level (be honest but kind).
-- summary: 1 or 2 sentences on what they did well.
-- corrections: up to 5 real mistakes, each with the original words, a better version, and a short reason. Empty if there were none.
-- phrases: up to 3 useful natural phrases related to what they wanted to say, with a short meaning.
-- tip: one practical tip for next time.
-Write in simple English the learner can understand.`;
-}
-
-const FEEDBACK_SCHEMA = {
-  type: 'object',
-  properties: {
-    score: { type: 'integer' },
-    summary: { type: 'string' },
-    corrections: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { original: { type: 'string' }, better: { type: 'string' }, why: { type: 'string' } },
-        required: ['original', 'better', 'why'],
-        additionalProperties: false,
-      },
-    },
-    phrases: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { phrase: { type: 'string' }, meaning: { type: 'string' } },
-        required: ['phrase', 'meaning'],
-        additionalProperties: false,
-      },
-    },
-    tip: { type: 'string' },
-  },
-  required: ['score', 'summary', 'corrections', 'phrases', 'tip'],
-  additionalProperties: false,
-};
-
 function readLines(value: unknown): Line[] | null {
   if (!Array.isArray(value) || value.length > MAX_MESSAGES) return null;
   const lines: Line[] = [];
@@ -103,14 +59,6 @@ function readLines(value: unknown): Line[] | null {
     lines.push({ role, text });
   }
   return lines;
-}
-
-function textOf(message: { content: { type: string; text?: string }[] }) {
-  return message.content
-    .filter((b) => b.type === 'text')
-    .map((b) => b.text ?? '')
-    .join('')
-    .trim();
 }
 
 export default {
@@ -216,7 +164,7 @@ export default {
         ...common,
         max_tokens: 4000,
         output_config: { effort: 'medium', format: { type: 'json_schema', schema: FEEDBACK_SCHEMA } },
-        system: feedbackSystem(profile.level),
+        system: feedbackSystem(profile.level, 'ai'),
         messages: [{ role: 'user', content: `Topic: ${topic}\n\nConversation:\n${transcript}` }],
       });
       if (response.stop_reason === 'refusal') {

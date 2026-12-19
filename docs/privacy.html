@@ -16,7 +16,8 @@
     <div class="box">
       <p><strong>In short:</strong> we collect only what SpeakMate needs to work: your email, your first name
         and your English level. Your voice calls go live between you and your partner. We do not record
-        them. If you practise with the AI partner, the text of that conversation is sent to our AI provider to
+        them, unless you turn on AI feedback for a call: then only your own voice is recorded, turned into text
+        for your feedback, and deleted straight away. If you practise with the AI partner, the text of that conversation is sent to our AI provider to
         create replies and feedback, and is not stored by us. We do not sell your data or show ads. You can delete your account at any time.</p>
     </div>
 
@@ -34,6 +35,12 @@
       <li><strong>Calls:</strong> who you were matched with, and when each call started and ended.
         <em>We do not record or store the audio of your calls.</em> Your voice travels live between you
         and your partner through our voice provider.</li>
+      <li><strong>AI feedback on calls (optional):</strong> only if you turn it on during a call, we record
+        <em>your own microphone only</em> from that moment until the call ends. Your partner is told, and their
+        voice is never recorded. After the call the recording is turned into text by our speech-to-text
+        provider, the text is sent to our AI provider to make your feedback, and the audio is deleted
+        immediately (or, if you leave without asking for feedback, deleted then or at your next recording). We
+        do not keep the text.</li>
       <li><strong>AI practice:</strong> when you practise with the AI partner, your speech is turned into
         text by your device's speech recognition service (for example Google on Android, Apple on iOS, or your
         browser). That text, the topic, your first name and your level are sent to our AI provider to create
@@ -65,8 +72,11 @@
       that run SpeakMate, and only what they need:</p>
     <ul>
       <li><strong>Supabase:</strong> sign-in and our database (servers in the European Union).</li>
-      <li><strong>LiveKit:</strong> routing the live audio of your calls.</li>
+      <li><strong>LiveKit:</strong> routing the live audio of your calls, and recording your own voice when you
+        turn on AI feedback.</li>
       <li><strong>Google:</strong> sending your sign-in code by email (Gmail), and Google sign-in if you use it.</li>
+      <li><strong>Deepgram:</strong> turning your own call recording into text when you ask for AI feedback on
+        a call.</li>
       <li><strong>Anthropic:</strong> the AI (Claude) behind AI practice and feedback. Anthropic receives
         the text of AI practice conversations and does not use it to train its models.</li>
       <li><strong>RevenueCat:</strong> managing Premium subscriptions. It receives your SpeakMate user id and

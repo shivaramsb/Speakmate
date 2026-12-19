@@ -26,8 +26,9 @@ export class AiError extends Error {
   }
 }
 
-async function call<T>(body: object): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('ai-practice', { body });
+/** Calls one of our AI Edge Functions and turns its errors into AiError. */
+export async function callAiFunction<T>(name: string, body: object): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(name, { body });
   if (error) {
     if (error instanceof FunctionsHttpError) {
       const info = await error.context.json().catch(() => null);
@@ -37,6 +38,10 @@ async function call<T>(body: object): Promise<T> {
     throw new AiError('Could not reach the server. Check your internet connection.');
   }
   return data as T;
+}
+
+function call<T>(body: object): Promise<T> {
+  return callAiFunction<T>('ai-practice', body);
 }
 
 /** The AI partner's next line. With no messages yet, it greets the learner and opens the topic. */

@@ -23,6 +23,7 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
 - **Push notifications**: "Someone wants to practise!" alert to people at the same level when someone is waiting for a partner (rate-limited), daily 7 PM streak reminders, on/off switches in Profile; tapping an alert opens partner search
 - **AI practice partner** ("Sam", Claude): voice conversation on a topic for your level when nobody is online or anytime; speech-to-text with pause detection, natural voice, tap a line to replay it slower, or type instead; offered automatically after 15 s of searching
 - **AI feedback** after an AI session: fluency score, corrections, useful phrases and a tip
+- **AI feedback on real calls** (opt-in during the call): records only your own microphone (LiveKit track egress), partner is notified, Deepgram speech-to-text, Claude report; audio deleted right after (or when you leave without asking)
 - **AI cost limits** (server-enforced; conversations are not stored): Free 15 AI replies + 1 feedback report a day, Premium 150 + 10
 - **SpeakMate Premium** (RevenueCat): Premium screen with store prices, subscribe, restore, manage; server keeps status in sync via webhook and an instant sync after purchase. Waiting for Play Console products and RevenueCat keys (shows "coming soon" until then)
 - **Account**: change level, blocked users, sign out, delete account (in the app or via the website)
@@ -33,7 +34,6 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
 ### In progress
 - Phone number login (needs a paid SMS provider)
 - Sign in with Apple (needed for the iPhone release)
-- AI feedback after calls with real people (needs call transcription and consent)
 - Subscriptions (RevenueCat)
 
 ## Setup

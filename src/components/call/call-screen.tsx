@@ -8,19 +8,22 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { ConnectionState, type Participant } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FeedbackReport } from '@/components/practice/feedback-report';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import type { Level } from '@/constants/levels';
 import { Spacing } from '@/constants/theme';
+import type { Feedback } from '@/lib/ai';
 import { useAuth } from '@/lib/auth';
 import { endMatch, getCallToken } from '@/lib/matching';
 import { formatDuration, ratePartner, startMatch, STREAK_MINUTES, xpForCall } from '@/lib/progress';
 import { blockUser } from '@/lib/safety';
 
+import { CallFeedbackButton, CallFeedbackToggle } from './call-feedback';
 import { ReportForm } from './report-form';
 import { TopicCard } from './topic-card';
 
@@ -66,6 +69,9 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
   // When both people were connected (talk time starts). Ref for finish(), state for the timer.
   const startedAtRef = useRef<number | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  // AI feedback on this call: turned on during the call; the report is shown after it.
+  const [feedbackOn, setFeedbackOn] = useState(false);
+  const [report, setReport] = useState<Feedback | null>(null);
 
   const markStarted = useCallback(() => {
     if (startedAtRef.current || !matchId) return;
@@ -135,6 +141,22 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
     );
   }
 
+  if (ended && report) {
+    return (
+      <ThemedView style={styles.container}>
+        <SafeAreaView style={styles.reportArea}>
+          <ScrollView contentContainerStyle={styles.reportContent}>
+            <ThemedText type="subtitle" style={styles.text}>
+              Your call feedback
+            </ThemedText>
+            <FeedbackReport feedback={report} />
+          </ScrollView>
+          <Button title="Done" onPress={() => setReport(null)} />
+        </SafeAreaView>
+      </ThemedView>
+    );
+  }
+
   if (ended) {
     const name = partnerName ?? 'your partner';
     return (
@@ -148,6 +170,15 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
           </ThemedText>
         )}
         {ended.talkSeconds >= 60 && <CallSummary seconds={ended.talkSeconds} />}
+        {feedbackOn && matchId && (
+          <CallFeedbackButton
+            matchId={matchId}
+            onReport={(feedback) => {
+              setReport(feedback);
+              setFeedbackOn(false); // one report per call
+            }}
+          />
+        )}
         {partnerName && matchId && startedAt && safety === 'none' && (
           <RatePartner matchId={matchId} name={partnerName} />
         )}
@@ -210,6 +241,8 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
         onEnd={finish}
         onPartner={setPartnerName}
         onStarted={markStarted}
+        feedbackOn={feedbackOn}
+        onFeedbackOn={() => setFeedbackOn(true)}
       />
     </Room>
   );
@@ -222,6 +255,8 @@ function CallControls({
   onEnd,
   onPartner,
   onStarted,
+  feedbackOn,
+  onFeedbackOn,
 }: {
   matchId: string;
   level: Level;
@@ -229,6 +264,8 @@ function CallControls({
   onEnd: (reason: EndReason) => void;
   onPartner: (name: string) => void;
   onStarted: () => void;
+  feedbackOn: boolean;
+  onFeedbackOn: () => void;
 }) {
   const state = useConnectionState();
   const partners = useRemoteParticipants();
@@ -282,6 +319,14 @@ function CallControls({
         />
         <Button title="End call" variant="danger" onPress={() => onEnd('you-left')} />
       </View>
+      {partner && (
+        <CallFeedbackToggle
+          matchId={matchId}
+          partnerName={partner.name || 'your partner'}
+          on={feedbackOn}
+          onEnabled={onFeedbackOn}
+        />
+      )}
       {partner && <Button title="Report a problem" variant="link" onPress={() => onEnd('reported')} />}
     </Centered>
   );
@@ -406,4 +451,6 @@ const styles = StyleSheet.create({
   rating: { alignSelf: 'stretch', gap: Spacing.two },
   bold: { fontWeight: '700' },
   error: { color: '#D93636', textAlign: 'center' },
+  reportArea: { flex: 1, padding: Spacing.four, gap: Spacing.three },
+  reportContent: { gap: Spacing.four, paddingBottom: Spacing.four },
 });
