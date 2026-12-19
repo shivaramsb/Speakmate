@@ -8,6 +8,7 @@ import { OnlineNow } from '@/components/online-now';
 import { ProgressCard } from '@/components/progress-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { UpdateBanner } from '@/components/update-banner';
 import { Button } from '@/components/ui/button';
 import { LEVELS } from '@/constants/levels';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
@@ -64,6 +65,8 @@ export default function HomeScreen() {
               Level: {levelLabel} · change it in Profile
             </ThemedText>
           </View>
+
+          <UpdateBanner />
 
           <OnlineNow levelLabel={levelLabel} />
 

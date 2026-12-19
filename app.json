@@ -86,6 +86,14 @@
         "projectId": "96c28c83-ae2b-40d3-93e0-44ec0e16fddf"
       }
     },
-    "owner": "shivaram_babar"
+    "owner": "shivaram_babar",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/96c28c83-ae2b-40d3-93e0-44ec0e16fddf",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

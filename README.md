@@ -53,6 +53,8 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
 - **SpeakMate Premium** (RevenueCat): Premium screen with store prices, subscribe, restore, manage; server keeps status in sync via webhook and an instant sync after purchase. Waiting for Play Console products and RevenueCat keys (shows "coming soon" until then)
 - **Account**: change level, blocked users, sign out, delete account (in the app or via the website)
 - **Website** ([docs/](docs/), GitHub Pages): Privacy Policy, Terms of Use, account deletion
+- **Automatic cleanup** (pg_cron, nightly 02:30 UTC, `cleanup_old_data()`): messages deleted after 90 days (30 days once people are no longer friends; kept while a report between them is open, max 180 days); unanswered and declined friend requests after 30 days; stale partner-queue entries after 1 hour
+- **Over-the-air updates** (EAS Update): channels `development` / `preview` / `production`, runtime version by fingerprint (a JS-only change can be sent as an update, a native change needs a new build); "A new version is ready, Restart now" banner on Home. Publish: `npx eas-cli@latest update --channel production --environment production --message "Fix ..."`
 - **Branding**: teal and coral theme, light and dark mode, two-bubble app icon and splash screen
 - **Web version** for testing on a PC (calls work in Chrome)
 

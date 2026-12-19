@@ -221,7 +221,7 @@ export default function ChatScreen() {
                 <View style={[styles.safety, { backgroundColor: theme.backgroundElement }]}>
                   <ThemedText type="small" themeColor="textSecondary" style={styles.textCenter}>
                     🛡️ Stay safe: never share your phone number, address, social media or money details. Links are
-                    not allowed. Use ⋯ to block or report.
+                    not allowed. Use ⋯ to block or report. Messages are deleted after 90 days.
                   </ThemedText>
                 </View>
               }
