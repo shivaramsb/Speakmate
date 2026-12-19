@@ -56,7 +56,10 @@ export default function HomeScreen() {
 
           <NotificationPrompt onEnabled={() => stats && scheduleStreakReminders(stats)} />
 
-          <Button title="Find a partner" onPress={() => router.push('/search')} />
+          <View style={styles.actions}>
+            <Button title="Find a partner" onPress={() => router.push('/search')} />
+            <Button title="🤖 Practise with AI" variant="secondary" onPress={() => router.push('/practice')} />
+          </View>
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -74,5 +77,6 @@ const styles = StyleSheet.create({
     paddingBottom: BottomTabInset + Spacing.three,
   },
   hero: { gap: Spacing.two },
+  actions: { gap: Spacing.two },
   center: { textAlign: 'center' },
 });

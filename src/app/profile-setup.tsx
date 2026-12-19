@@ -17,9 +17,12 @@ import { openLink } from '@/lib/open-link';
 
 export default function ProfileSetupScreen() {
   const theme = useTheme();
-  const { profile, saveProfile, signOut } = useAuth();
+  const { profile, session, saveProfile, signOut } = useAuth();
+  // Google sign-in gives us the person's name: suggest their first name.
+  const meta = session?.user.user_metadata ?? {};
+  const suggestedName = String(meta.given_name ?? meta.full_name ?? meta.name ?? '').trim().split(/\s+/)[0] ?? '';
   // Existing users who signed up before the consent step start with their saved details.
-  const [name, setName] = useState(profile?.display_name ?? '');
+  const [name, setName] = useState(profile?.display_name ?? suggestedName.slice(0, 30));
   const [level, setLevel] = useState<Level>(profile?.level ?? 'beginner');
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);

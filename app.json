@@ -59,6 +59,16 @@
           "color": "#0E7C7B",
           "defaultChannel": "partners"
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "SpeakMate uses the microphone so you can talk with practice partners.",
+          "speechRecognitionPermission": "SpeakMate turns your speech into text when you practise with the AI partner.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
       ]
     ],
     "experiments": {

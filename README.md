@@ -7,7 +7,7 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
 ## Features
 
 ### Done
-- **Email login with a 6-digit code**, plus profile setup (first name and English level: beginner, intermediate or advanced)
+- **Login**: Continue with Google, or email with a 6-digit code; plus profile setup (first name and English level: beginner, intermediate or advanced)
 - **18+ confirmation** and acceptance of the Terms of Use and Privacy Policy
 - **Partner matching**: "Find a partner" pairs two people at the same level who are searching at the same time
 - **Private voice calls** for each pair, with secure call tokens issued by the server
@@ -21,22 +21,25 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
   - Automatic 7-day suspension after reports from 3 different people
   - Low-rated users are matched last
 - **Push notifications**: "Someone wants to practise!" alert to people at the same level when someone is waiting for a partner (rate-limited), daily 7 PM streak reminders, on/off switches in Profile; tapping an alert opens partner search
+- **AI practice partner** ("Sam", Claude): voice conversation on a topic for your level when nobody is online or anytime; speech-to-text with pause detection, natural voice, tap a line to replay it slower, or type instead; offered automatically after 15 s of searching
+- **AI feedback** after an AI session: fluency score, corrections, useful phrases and a tip
+- **AI cost limits**: 40 AI replies and 3 feedback reports per user per day (server-enforced); conversations are not stored
 - **Account**: change level, blocked users, sign out, delete account (in the app or via the website)
 - **Website** ([docs/](docs/), GitHub Pages): Privacy Policy, Terms of Use, account deletion
 - **Branding**: teal and coral theme, light and dark mode, two-bubble app icon and splash screen
 - **Web version** for testing on a PC (calls work in Chrome)
 
 ### In progress
-- AI practice partner when nobody is online
-- AI feedback after calls (grammar, better phrases, fluency score), as a premium feature
-- Google and phone number login
+- Phone number login (needs a paid SMS provider)
+- Sign in with Apple (needed for the iPhone release)
+- AI feedback after calls with real people (needs call transcription and consent)
 - Subscriptions (RevenueCat)
 
 ## Setup
 
 1. Install [Node.js LTS](https://nodejs.org), then run `npm install`.
 2. Copy `.env.example` to `.env` and fill in your Supabase URL and publishable key.
-3. Copy `.env.server.example` to `.env.server` and fill in your LiveKit API key and secret.
+3. Copy `.env.server.example` to `.env.server` and fill in your LiveKit API key and secret and your Anthropic (Claude) API key.
    This file is secret: it is git-ignored and is never bundled into the app.
 4. Set up Supabase: see [supabase/SETUP.md](supabase/SETUP.md).
 

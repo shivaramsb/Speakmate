@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
@@ -9,6 +10,7 @@ import { TextField } from '@/components/ui/text-field';
 import { PRIVACY_URL, TERMS_URL } from '@/constants/app-info';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { signInWithGoogle } from '@/lib/google-sign-in';
 import { openLink } from '@/lib/open-link';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
@@ -20,6 +22,7 @@ export default function SignInScreen() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const cleanEmail = email.trim().toLowerCase();
@@ -42,6 +45,18 @@ export default function SignInScreen() {
     }
     setCode('');
     setStep('code');
+  }
+
+  async function continueWithGoogle() {
+    setGoogleBusy(true);
+    setError(null);
+    try {
+      await signInWithGoogle(); // on success the auth listener switches screens
+    } catch {
+      setError('Google sign-in did not work. Please try again or use your email.');
+    } finally {
+      setGoogleBusy(false);
+    }
   }
 
   async function verifyCode() {
@@ -67,7 +82,7 @@ export default function SignInScreen() {
             <ThemedText type="title">Welcome to SpeakMate</ThemedText>
             <ThemedText themeColor="textSecondary">
               {step === 'email'
-                ? 'Sign in with your email. We will send you a code.'
+                ? 'Sign in with Google, or with your email and a code.'
                 : `Enter the code we sent to ${cleanEmail}`}
             </ThemedText>
           </View>
@@ -81,6 +96,27 @@ export default function SignInScreen() {
 
           {step === 'email' ? (
             <>
+              <Pressable
+                accessibilityRole="button"
+                disabled={googleBusy}
+                onPress={continueWithGoogle}
+                style={({ pressed }) => [styles.google, { opacity: googleBusy ? 0.5 : pressed ? 0.8 : 1 }]}>
+                {googleBusy ? (
+                  <ActivityIndicator color="#1F1F1F" />
+                ) : (
+                  <>
+                    <Image source={require('@/assets/images/google-g.png')} style={styles.googleLogo} />
+                    <Text style={styles.googleText}>Continue with Google</Text>
+                  </>
+                )}
+              </Pressable>
+              <View style={styles.divider}>
+                <View style={[styles.line, { backgroundColor: theme.backgroundSelected }]} />
+                <ThemedText type="small" themeColor="textSecondary">
+                  or use email
+                </ThemedText>
+                <View style={[styles.line, { backgroundColor: theme.backgroundSelected }]} />
+              </View>
               <TextField
                 label="Email"
                 value={email}
@@ -146,4 +182,20 @@ const styles = StyleSheet.create({
   header: { gap: Spacing.two },
   error: { color: '#D93636' },
   legal: { textAlign: 'center' },
+  // Google sign-in button, following Google's branding rules (white, outlined, official "G").
+  google: {
+    minHeight: 52,
+    borderRadius: 26,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#747775',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  googleLogo: { width: 20, height: 20 },
+  googleText: { color: '#1F1F1F', fontSize: 16, fontWeight: '500' },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  line: { flex: 1, height: 1 },
 });

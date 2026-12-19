@@ -17,7 +17,10 @@ export const supabase = createClient(
       ...(Platform.OS !== 'web' ? { storage: AsyncStorage } : {}),
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: false,
+      // PKCE: logins that leave the app (Google) come back with a one-time code, not tokens.
+      flowType: 'pkce',
+      // On the web, Supabase finishes a Google login from the page address by itself.
+      detectSessionInUrl: Platform.OS === 'web',
     },
   },
 );

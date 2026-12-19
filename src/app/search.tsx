@@ -16,6 +16,8 @@ import { suspendedUntil } from '@/lib/safety';
 const POLL_MS = 3000;
 /** If nobody is found by then, alert offline users at this level (rate-limited on the server). */
 const ALERT_AFTER_MS = 8000;
+/** Offer the AI partner when nobody has been found for this long. */
+const AI_OFFER_AFTER_S = 15;
 
 export default function SearchScreen() {
   const { profile } = useAuth();
@@ -104,7 +106,12 @@ export default function SearchScreen() {
           )}
           {error && <ThemedText style={styles.error}>{error}</ThemedText>}
         </View>
-        <Button title="Cancel" variant="secondary" onPress={() => router.back()} />
+        <View style={styles.actions}>
+          {seconds >= AI_OFFER_AFTER_S && (
+            <Button title="🤖 Practise with AI instead" onPress={() => router.replace('/practice')} />
+          )}
+          <Button title="Cancel" variant="secondary" onPress={() => router.back()} />
+        </View>
       </SafeAreaView>
     </ThemedView>
   );
@@ -116,4 +123,5 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
   text: { textAlign: 'center' },
   error: { color: '#D93636', textAlign: 'center' },
+  actions: { gap: Spacing.two },
 });

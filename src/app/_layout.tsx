@@ -63,6 +63,7 @@ function RootNavigator() {
         <Stack.Screen name="search" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="blocked" />
         <Stack.Screen name="delete-account" />
+        <Stack.Screen name="practice" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="call" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       </Stack.Protected>
     </Stack>
