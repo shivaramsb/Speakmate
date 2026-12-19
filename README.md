@@ -19,6 +19,16 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
   - Safety: requests only to people you called in the last 7 days (no search); declined requests can't be resent for 30 days and the sender isn't told; max 30 pending; links blocked and 20 messages a minute; warning before sharing phone numbers, emails or social accounts; safety banner; Block, Report and Remove in the chat; notifications never show message text; friend calls rate-limited; suspended users can't message or call; deleting the account deletes friends and messages
 - **Privacy & safety settings** (Profile): "Who can call me" (friends / nobody; the Call button is hidden and the server refuses calls); **women-only matching** for women (self-declared gender, set once, never shown; works both ways; women reported as "Fake profile" by 2+ people are left out of women-only calls; partner alerts follow the same rule)
 - **Online now** (Home): how many people at your level are online and how many are looking for a partner right now (counts only, respects blocks and women-only), plus the 3 busiest hours for calls at your level in your local time (last 14 days)
+- **Saved phrases** (📒): "☆ Save" on every correction and useful phrase in feedback reports; My phrases list; quick daily review (up to 10 cards, spaced repetition 1/3/7/14/30/60 days, 🔊 listen); "Daily review" card on Home
+- **Weekly leaderboard** (🏆): top 20 by this week's XP in your league, at your level or among friends, your rank always shown, resets Monday 00:00 UTC; opt-out in Privacy & safety
+- **Leagues**: Bronze → Silver → Gold → Diamond. Each week the top 5 (with XP) move up; the bottom 5 and anyone without XP move down (pg_cron Monday 00:05 UTC, plus a safety net when the board is opened); ▲/▼ zones on the board, "You moved up" banner
+- **Anti XP farming**: on leaderboards, calls with the same partner count for at most 35 XP a week
+- **Weekly recap push** (Sunday 7 PM India time, pg_cron + pg_net to the Expo push API): minutes, league rank and a nudge; on/off in Profile
+- **Daily review reminder**: local notification at 8 AM / 1 PM / 6 PM / 9 PM / off, only on days with phrases due
+- **"Say it"** in phrase review: speech recognition checks how close you were
+- **Phrases to try** in calls: 1–2 of your saved phrases under the topic card (only you see them)
+- **Share a badge**: tap an earned badge for a branded card, shared as an image (react-native-view-shot + expo-sharing; text on web)
+- **Badges**: 18 badges for calls, minutes, streaks, friends, leagues, saved phrases and reviews; "🎉 New badge" banner on Home
 - **Progress**: XP and levels, daily streaks (2+ minute call per day), total minutes talked
 - **Safety**:
   - Report during or after a call (reporting also blocks)

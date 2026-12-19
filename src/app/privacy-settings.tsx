@@ -111,6 +111,24 @@ export default function PrivacySettingsScreen() {
             )}
           </View>
 
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Leaderboards</ThemedText>
+            <View style={styles.settingRow}>
+              <View style={styles.flex}>
+                <ThemedText>Show me on weekly leaderboards</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Only your first name and this week&apos;s XP are shown.
+                </ThemedText>
+              </View>
+              <Switch
+                value={profile.show_on_leaderboard}
+                disabled={busy}
+                onValueChange={(show_on_leaderboard) => save({ show_on_leaderboard })}
+                accessibilityLabel="Show me on weekly leaderboards"
+              />
+            </View>
+          </View>
+
           {error && <ThemedText style={styles.error}>{error}</ThemedText>}
 
           <View style={styles.section}>

@@ -92,6 +92,9 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="edit-about" />
         <Stack.Screen name="privacy-settings" />
+        <Stack.Screen name="phrases" />
+        <Stack.Screen name="review" options={{ presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="achievements" />
         <Stack.Screen name="search" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="blocked" />
         <Stack.Screen name="delete-account" />

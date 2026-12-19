@@ -13,11 +13,17 @@ import { LEVELS } from '@/constants/levels';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { scheduleStreakReminders } from '@/lib/notifications';
+import { BADGES } from '@/constants/badges';
+import { earnedBadges, getBadgeCounts, takeNewBadges } from '@/lib/leaderboard';
+import { countDuePhrases } from '@/lib/phrases';
+import { scheduleReviewReminders } from '@/lib/review-reminder';
 import { getMyStats, type Stats } from '@/lib/progress';
 
 export default function HomeScreen() {
   const { profile } = useAuth();
   const [stats, setStats] = useState<Stats | null>(null);
+  const [due, setDue] = useState(0);
+  const [newBadges, setNewBadges] = useState<string[]>([]);
   const levelLabel = LEVELS.find((l) => l.value === profile?.level)?.label ?? '';
 
   // Reload progress every time Home is shown (e.g. after a call).
@@ -29,8 +35,14 @@ export default function HomeScreen() {
           if (!active) return;
           setStats(s);
           scheduleStreakReminders(s); // keeps tonight's reminder in sync with today's practice
+          return getBadgeCounts(s).then((counts) => takeNewBadges(earnedBadges(counts)));
         })
+        .then((fresh) => active && fresh && fresh.length > 0 && setNewBadges(fresh))
         .catch((e) => console.warn('Could not load stats', e));
+      countDuePhrases()
+        .then((n) => active && setDue(n))
+        .catch(() => {});
+      scheduleReviewReminders();
       return () => {
         active = false;
       };
@@ -55,13 +67,44 @@ export default function HomeScreen() {
 
           <OnlineNow levelLabel={levelLabel} />
 
+          {newBadges.length > 0 && (
+            <Button
+              title={`🎉 New badge: ${newBadges
+                .map((id) => BADGES.find((b) => b.id === id))
+                .map((b) => (b ? `${b.emoji} ${b.name}` : ''))
+                .join(', ')}`}
+              variant="secondary"
+              onPress={() => {
+                setNewBadges([]);
+                router.push('/achievements');
+              }}
+            />
+          )}
+
           {stats && <ProgressCard stats={stats} />}
+
+          {due > 0 && (
+            <Button
+              title={`📒 Daily review: ${Math.min(due, 10)} phrase${due === 1 ? '' : 's'} (2 min)`}
+              variant="secondary"
+              onPress={() => router.push('/review')}
+            />
+          )}
 
           <NotificationPrompt onEnabled={() => stats && scheduleStreakReminders(stats)} />
 
           <View style={styles.actions}>
             <Button title="Find a partner" onPress={() => router.push('/search')} />
             <Button title="🤖 Practise with AI" variant="secondary" onPress={() => router.push('/practice')} />
+            <View style={styles.row}>
+              <Button title="📒 My phrases" variant="secondary" onPress={() => router.push('/phrases')} style={styles.flex} />
+              <Button
+                title="🏆 Leaderboard"
+                variant="secondary"
+                onPress={() => router.push('/achievements')}
+                style={styles.flex}
+              />
+            </View>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -81,5 +124,7 @@ const styles = StyleSheet.create({
   },
   hero: { gap: Spacing.two },
   actions: { gap: Spacing.two },
+  row: { flexDirection: 'row', gap: Spacing.two },
+  flex: { flex: 1 },
   center: { textAlign: 'center' },
 });

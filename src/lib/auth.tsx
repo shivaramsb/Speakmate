@@ -28,14 +28,18 @@ export type Profile = {
   women_only: boolean;
   /** Who can ring this person directly. */
   friend_calls: 'friends' | 'nobody';
+  /** Appear (first name only) on weekly leaderboards. */
+  show_on_leaderboard: boolean;
+  /** Sunday "Your week on SpeakMate" push. */
+  weekly_recap: boolean;
 };
 
-export type PrivacySettings = Partial<Pick<Profile, 'gender' | 'women_only' | 'friend_calls'>>;
+export type PrivacySettings = Partial<Pick<Profile, 'gender' | 'women_only' | 'friend_calls' | 'show_on_leaderboard' | 'weekly_recap'>>;
 
 export type AboutInput = Pick<Profile, 'interests' | 'occupation' | 'goals' | 'native_language'>;
 
 const PROFILE_COLUMNS =
-  'id, display_name, level, age_confirmed_at, terms_accepted_at, partner_alerts, interests, occupation, goals, native_language, about_completed_at, gender, women_only, friend_calls';
+  'id, display_name, level, age_confirmed_at, terms_accepted_at, partner_alerts, interests, occupation, goals, native_language, about_completed_at, gender, women_only, friend_calls, show_on_leaderboard, weekly_recap';
 
 type ProfileInput = {
   display_name: string;

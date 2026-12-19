@@ -85,6 +85,7 @@ function NotificationSettings({
   partnerAlerts: boolean;
   onPartnerAlerts: (enabled: boolean) => Promise<void>;
 }) {
+  const { profile, savePrivacy } = useAuth();
   const [permission, setPermission] = useState<'granted' | 'denied' | 'undetermined' | null>(null);
   const [reminders, setReminders] = useState(true);
 
@@ -132,6 +133,12 @@ function NotificationSettings({
           setReminders(v);
           await setRemindersEnabled(v, v ? await getMyStats().catch(() => null) : null);
         }}
+      />
+      <SettingRow
+        label="Weekly recap"
+        hint="Sunday evening: your minutes and league rank"
+        value={profile?.weekly_recap ?? true}
+        onChange={(v) => savePrivacy({ weekly_recap: v }).catch(() => {})}
       />
     </View>
   );

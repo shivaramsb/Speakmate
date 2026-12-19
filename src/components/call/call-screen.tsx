@@ -26,6 +26,7 @@ import { blockUser } from '@/lib/safety';
 
 import { CallFeedbackButton, CallFeedbackToggle } from './call-feedback';
 import { PartnerCard } from './partner-card';
+import { PhrasesToTry } from './phrases-to-try';
 import { ReportForm } from './report-form';
 import { TopicCard } from './topic-card';
 
@@ -354,6 +355,7 @@ function CallControls({
       {partner && startedAt && <CallTimer startedAt={startedAt} />}
       {partner && <PartnerCard matchId={matchId} />}
       {partner && <TopicCard matchId={matchId} level={level} />}
+      {partner && <PhrasesToTry />}
       <AudioUnlock />
       <View style={styles.indicators}>
         {partner && <SpeakingIndicator participant={partner} label={`🔊 ${partner.name || 'Partner'} is speaking`} />}

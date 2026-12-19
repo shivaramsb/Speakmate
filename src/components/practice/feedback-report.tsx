@@ -1,9 +1,11 @@
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Brand, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Feedback } from '@/lib/ai';
+import { savePhrase } from '@/lib/phrases';
 
 /** The end-of-session report: score, what went well, corrections, useful phrases and a tip. */
 export function FeedbackReport({ feedback }: { feedback: Feedback }) {
@@ -33,6 +35,7 @@ export function FeedbackReport({ feedback }: { feedback: Feedback }) {
               <ThemedText type="small" themeColor="textSecondary">
                 {c.why}
               </ThemedText>
+              <SaveButton item={{ kind: 'correction', phrase: c.better, original: c.original, note: c.why }} />
             </View>
           ))}
         </View>
@@ -47,6 +50,7 @@ export function FeedbackReport({ feedback }: { feedback: Feedback }) {
               <ThemedText type="small" themeColor="textSecondary">
                 {p.meaning}
               </ThemedText>
+              <SaveButton item={{ kind: 'phrase', phrase: p.phrase, note: p.meaning }} />
             </View>
           ))}
         </View>
@@ -60,6 +64,37 @@ export function FeedbackReport({ feedback }: { feedback: Feedback }) {
   );
 }
 
+/** "☆ Save" -> "✓ Saved": adds the sentence to My phrases for daily review. */
+function SaveButton({ item }: { item: Parameters<typeof savePhrase>[0] }) {
+  const theme = useTheme();
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+
+  async function save() {
+    setState('saving');
+    try {
+      await savePhrase(item);
+      setState('saved');
+    } catch {
+      setState('error');
+    }
+  }
+
+  const label =
+    state === 'saved' ? '✓ Saved to My phrases' : state === 'saving' ? 'Saving…' : state === 'error' ? 'Could not save. Tap to retry' : '☆ Save';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={state === 'saving' || state === 'saved'}
+      onPress={save}
+      hitSlop={8}
+      style={[styles.save, { borderColor: state === 'saved' ? theme.tint : theme.backgroundSelected }]}>
+      <ThemedText type="small" style={{ color: state === 'error' ? Brand.danger : theme.tint }}>
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   wrapper: { gap: Spacing.three, alignSelf: 'stretch' },
   card: { borderRadius: Spacing.four, padding: Spacing.four, gap: Spacing.two },
@@ -68,4 +103,12 @@ const styles = StyleSheet.create({
   item: { gap: Spacing.half, marginTop: Spacing.one },
   original: { color: Brand.danger, textDecorationLine: 'line-through' },
   better: { fontWeight: '600' },
+  save: {
+    alignSelf: 'flex-start',
+    marginTop: Spacing.one,
+    paddingVertical: Spacing.half,
+    paddingHorizontal: Spacing.two,
+    borderRadius: Spacing.two,
+    borderWidth: 1,
+  },
 });
