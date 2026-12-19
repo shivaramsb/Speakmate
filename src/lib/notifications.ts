@@ -36,6 +36,16 @@ async function createChannels() {
     description: 'A daily reminder to practise',
     importance: AndroidImportance.DEFAULT,
   });
+  await Notifications.setNotificationChannelAsync('friends', {
+    name: 'Friends and messages',
+    description: 'Friend requests and new messages',
+    importance: AndroidImportance.HIGH,
+  });
+  await Notifications.setNotificationChannelAsync('calls', {
+    name: 'Calls from friends',
+    description: 'When a friend calls you',
+    importance: AndroidImportance.MAX,
+  });
 }
 
 export async function getNotificationPermission(): Promise<'granted' | 'denied' | 'undetermined'> {

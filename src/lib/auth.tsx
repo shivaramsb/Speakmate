@@ -22,12 +22,20 @@ export type Profile = {
   native_language: string | null;
   /** Set once the user saved or skipped the "About you" step. */
   about_completed_at: string | null;
+  /** Self-declared, optional, set once. Only used for women-only matching; never shown to others. */
+  gender: 'woman' | 'man' | 'other' | null;
+  /** Only match with other women (women only). */
+  women_only: boolean;
+  /** Who can ring this person directly. */
+  friend_calls: 'friends' | 'nobody';
 };
+
+export type PrivacySettings = Partial<Pick<Profile, 'gender' | 'women_only' | 'friend_calls'>>;
 
 export type AboutInput = Pick<Profile, 'interests' | 'occupation' | 'goals' | 'native_language'>;
 
 const PROFILE_COLUMNS =
-  'id, display_name, level, age_confirmed_at, terms_accepted_at, partner_alerts, interests, occupation, goals, native_language, about_completed_at';
+  'id, display_name, level, age_confirmed_at, terms_accepted_at, partner_alerts, interests, occupation, goals, native_language, about_completed_at, gender, women_only, friend_calls';
 
 type ProfileInput = {
   display_name: string;
@@ -49,6 +57,8 @@ type AuthState = {
   setPartnerAlerts: (enabled: boolean) => Promise<void>;
   /** Saves "About you" (also used for "Skip for now" with empty values). */
   saveAbout: (values: AboutInput) => Promise<void>;
+  /** Saves "Who can call me", gender and women-only matching. */
+  savePrivacy: (values: PrivacySettings) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -156,6 +166,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session],
   );
 
+  const savePrivacy = useCallback(
+    async (values: PrivacySettings) => {
+      if (!session) throw new Error('Not signed in');
+      const { data, error } = await supabase
+        .from('profiles')
+        .update(values)
+        .eq('id', session.user.id)
+        .select(PROFILE_COLUMNS)
+        .single();
+      if (error) {
+        throw new Error(
+          error.message.includes('GENDER_LOCKED')
+            ? 'Your gender is already set. To change it, contact support.'
+            : 'Could not save. Please try again.',
+        );
+      }
+      setProfile(data as Profile);
+    },
+    [session],
+  );
+
   const deleteAccount = useCallback(async () => {
     const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
     if (error) throw new Error('Could not delete your account. Please try again.');
@@ -164,7 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ loading, session, profile, saveProfile, signOut, deleteAccount, setPartnerAlerts, saveAbout }}>
+    <AuthContext.Provider value={{ loading, session, profile, saveProfile, signOut, deleteAccount, setPartnerAlerts, saveAbout, savePrivacy }}>
       {children}
     </AuthContext.Provider>
   );

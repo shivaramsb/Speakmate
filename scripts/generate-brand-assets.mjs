@@ -86,3 +86,8 @@ const googleG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
 </svg>`;
 render(googleG, 60, 'assets/images/google-g.png');
+
+// "Friends" tab icon (template image: the tab bar recolours it), at 1x/2x/3x like the other tab icons.
+for (const [suffix, size] of [['', 24], ['@2x', 48], ['@3x', 72]]) {
+  render(svg(monochromeMark(1.1)), size, `assets/images/tabIcons/friends${suffix}.png`);
+}

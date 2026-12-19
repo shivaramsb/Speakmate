@@ -15,6 +15,9 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
 - **Call screen**: partner's name, call timer, mute, end call, speaking indicators, "partner didn't join" and "partner left" handling
 - **Topic cards**: both people see the same conversation prompt for their level; either can tap "Next topic"
 - **After each call**: talk time, XP earned, 👍/👎 partner rating, block or report, "Find another partner"
+- **Friends and "Call again"**: after a random call of 1+ minute, "Add as friend"; both must accept. Friends tab with requests, chat (text only) and direct calls that ring with Answer/Decline
+  - Safety: requests only to people you called in the last 7 days (no search); declined requests can't be resent for 30 days and the sender isn't told; max 30 pending; links blocked and 20 messages a minute; warning before sharing phone numbers, emails or social accounts; safety banner; Block, Report and Remove in the chat; notifications never show message text; friend calls rate-limited; suspended users can't message or call; deleting the account deletes friends and messages
+- **Privacy & safety settings** (Profile): "Who can call me" (friends / nobody; the Call button is hidden and the server refuses calls); **women-only matching** for women (self-declared gender, set once, never shown; works both ways; women reported as "Fake profile" by 2+ people are left out of women-only calls)
 - **Progress**: XP and levels, daily streaks (2+ minute call per day), total minutes talked
 - **Safety**:
   - Report during or after a call (reporting also blocks)
@@ -35,7 +38,6 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
 ### In progress
 - Phone number login (needs a paid SMS provider)
 - Sign in with Apple (needed for the iPhone release)
-- Subscriptions (RevenueCat)
 
 ## Setup
 

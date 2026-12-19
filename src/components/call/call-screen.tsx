@@ -19,6 +19,7 @@ import type { Level } from '@/constants/levels';
 import { Spacing } from '@/constants/theme';
 import type { Feedback } from '@/lib/ai';
 import { useAuth } from '@/lib/auth';
+import { onCallEnded, sendFriendRequest } from '@/lib/friends';
 import { endMatch, getCallToken } from '@/lib/matching';
 import { formatDuration, ratePartner, startMatch, STREAK_MINUTES, xpForCall } from '@/lib/progress';
 import { blockUser } from '@/lib/safety';
@@ -31,15 +32,29 @@ import { TopicCard } from './topic-card';
 /** How long to wait for the partner to join before giving up. */
 const NO_SHOW_MS = 30_000;
 
-type EndReason = 'you-left' | 'partner-left' | 'no-show' | 'error' | 'reported';
+type EndReason = 'you-left' | 'partner-left' | 'no-show' | 'error' | 'reported' | 'declined' | 'missed';
 
-const END_MESSAGES: Record<EndReason, string> = {
-  'you-left': 'Call ended. Nice practice! 🎉',
-  'partner-left': 'Your partner left the call.',
-  'no-show': "Your partner didn't join. Let's find someone else.",
-  error: 'Something went wrong with the call.',
-  reported: 'Call ended.',
-};
+/** Random call, or a friend call you made ("caller") or answered ("callee"). */
+type Direct = 'caller' | 'callee' | undefined;
+
+function endMessage(reason: EndReason, name: string): string {
+  switch (reason) {
+    case 'you-left':
+      return 'Call ended. Nice practice! 🎉';
+    case 'partner-left':
+      return `${name} left the call.`;
+    case 'no-show':
+      return "Your partner didn't join. Let's find someone else.";
+    case 'declined':
+      return `${name} can't talk right now. Try again later or send a message.`;
+    case 'missed':
+      return 'The call has ended.';
+    case 'error':
+      return 'Something went wrong with the call.';
+    case 'reported':
+      return 'Call ended.';
+  }
+}
 
 export type RoomProps = {
   url: string;
@@ -59,12 +74,15 @@ type Props = {
 };
 
 export function CallScreen({ prepare, cleanup, Room }: Props) {
-  const { matchId } = useLocalSearchParams<{ matchId: string }>();
+  const params = useLocalSearchParams<{ matchId: string; direct?: string; name?: string }>();
+  const matchId = params.matchId;
+  const direct: Direct = params.direct === 'caller' || params.direct === 'callee' ? params.direct : undefined;
   const { profile } = useAuth();
   const [connection, setConnection] = useState<{ url: string; token: string } | null>(null);
   const [ended, setEnded] = useState<{ reason: EndReason; detail?: string; talkSeconds: number } | null>(null);
   const endedRef = useRef(false);
-  const [partnerName, setPartnerName] = useState<string | null>(null);
+  const [partnerName, setPartnerName] = useState<string | null>(params.name || null);
+  const [partnerId, setPartnerId] = useState<string | null>(null);
   const [safety, setSafety] = useState<'none' | 'reporting' | 'reported' | 'blocking' | 'blocked'>('none');
   const [safetyError, setSafetyError] = useState<string | null>(null);
   // When both people were connected (talk time starts). Ref for finish(), state for the timer.
@@ -86,13 +104,28 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
     (reason: EndReason, detail?: string) => {
       if (endedRef.current) return;
       endedRef.current = true;
+      // A friend who never picked up didn't "leave": say it in friend-call words.
+      if (direct && reason === 'no-show') reason = direct === 'caller' ? 'declined' : 'missed';
       const talkSeconds = startedAtRef.current ? (Date.now() - startedAtRef.current) / 1000 : 0;
       setEnded({ reason, detail, talkSeconds });
       if (reason === 'reported') setSafety('reporting');
       if (matchId) endMatch(matchId);
     },
-    [matchId],
+    [matchId, direct],
   );
+
+  const onPartner = useCallback((name: string, identity: string) => {
+    setPartnerName(name);
+    setPartnerId(identity);
+  }, []);
+
+  // Friend calls: the other person declined (or the caller hung up) before anyone talked.
+  useEffect(() => {
+    if (!direct || !matchId) return;
+    return onCallEnded(matchId, () => {
+      if (!startedAtRef.current) finish(direct === 'caller' ? 'declined' : 'missed');
+    });
+  }, [direct, matchId, finish]);
 
   useEffect(() => {
     let active = true;
@@ -163,7 +196,7 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
     return (
       <Centered>
         <ThemedText type="subtitle" style={styles.text}>
-          {END_MESSAGES[ended.reason]}
+          {endMessage(ended.reason, name)}
         </ThemedText>
         {ended.detail && (
           <ThemedText themeColor="textSecondary" style={styles.text}>
@@ -180,8 +213,11 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
             }}
           />
         )}
-        {partnerName && matchId && startedAt && safety === 'none' && (
+        {!direct && partnerName && matchId && startedAt && safety === 'none' && (
           <RatePartner matchId={matchId} name={partnerName} />
+        )}
+        {!direct && partnerName && partnerId && matchId && ended.talkSeconds >= 60 && safety === 'none' && (
+          <AddFriend matchId={matchId} partnerId={partnerId} name={partnerName} />
         )}
         {safety === 'reported' && (
           <ThemedText themeColor="textSecondary" style={styles.text}>
@@ -195,8 +231,8 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
         )}
         {safetyError && <ThemedText style={styles.error}>{safetyError}</ThemedText>}
         <View style={styles.stack}>
-          <Button title="Find another partner" onPress={() => router.replace('/search')} />
-          {partnerName && matchId && (safety === 'none' || safety === 'blocking') && (
+          {!direct && <Button title="Find another partner" onPress={() => router.replace('/search')} />}
+          {startedAt && partnerName && matchId && (safety === 'none' || safety === 'blocking') && (
             <View style={styles.row}>
               <Button
                 title={`Block ${partnerName}`}
@@ -214,7 +250,7 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
               />
             </View>
           )}
-          <Button title="Back to home" variant="link" onPress={() => router.back()} />
+          <Button title={direct ? 'Back' : 'Back to home'} variant={direct ? 'primary' : 'link'} onPress={() => router.back()} />
         </View>
       </Centered>
     );
@@ -224,7 +260,9 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
     return (
       <Centered>
         <ActivityIndicator size="large" />
-        <ThemedText style={styles.text}>Partner found! Connecting…</ThemedText>
+        <ThemedText style={styles.text}>
+          {direct === 'caller' ? `Calling ${partnerName ?? 'your friend'}…` : direct ? 'Connecting…' : 'Partner found! Connecting…'}
+        </ThemedText>
       </Centered>
     );
   }
@@ -240,7 +278,9 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
         level={profile?.level ?? 'beginner'}
         startedAt={startedAt}
         onEnd={finish}
-        onPartner={setPartnerName}
+        onPartner={onPartner}
+        direct={direct}
+        friendName={partnerName}
         onStarted={markStarted}
         feedbackOn={feedbackOn}
         onFeedbackOn={() => setFeedbackOn(true)}
@@ -258,15 +298,19 @@ function CallControls({
   onStarted,
   feedbackOn,
   onFeedbackOn,
+  direct,
+  friendName,
 }: {
   matchId: string;
   level: Level;
   startedAt: number | null;
   onEnd: (reason: EndReason) => void;
-  onPartner: (name: string) => void;
+  onPartner: (name: string, identity: string) => void;
   onStarted: () => void;
   feedbackOn: boolean;
   onFeedbackOn: () => void;
+  direct: Direct;
+  friendName: string | null;
 }) {
   const state = useConnectionState();
   const partners = useRemoteParticipants();
@@ -278,7 +322,7 @@ function CallControls({
   useEffect(() => {
     if (partner) {
       partnerJoined.current = true;
-      onPartner(partner.name || 'your partner');
+      onPartner(partner.name || 'your partner', partner.identity);
       onStarted();
     }
     else if (partnerJoined.current) onEnd('partner-left');
@@ -298,7 +342,9 @@ function CallControls({
       ? 'Connecting…'
       : partner
         ? `Talking with ${partner.name || 'your partner'}`
-        : 'Waiting for your partner to join…';
+        : direct === 'caller'
+          ? `📞 Ringing ${friendName ?? 'your friend'}…`
+          : 'Waiting for your partner to join…';
 
   return (
     <Centered>
@@ -403,6 +449,45 @@ function RatePartner({ matchId, name }: { matchId: string; name: string }) {
         <Button title="👍 Good" variant="secondary" onPress={() => rate(true)} style={styles.flex} />
         <Button title="👎 Not good" variant="secondary" onPress={() => rate(false)} style={styles.flex} />
       </View>
+      {error && <ThemedText style={styles.error}>{error}</ThemedText>}
+    </View>
+  );
+}
+
+/** After a good random call: send a friend request. Both people must agree before they can message or call. */
+function AddFriend({ matchId, partnerId, name }: { matchId: string; partnerId: string; name: string }) {
+  const [state, setState] = useState<'idle' | 'sending' | 'pending' | 'friends'>('idle');
+  const [error, setError] = useState<string | null>(null);
+
+  async function add() {
+    setState('sending');
+    setError(null);
+    try {
+      const result = await sendFriendRequest(matchId, partnerId);
+      setState(result === 'pending' ? 'pending' : 'friends');
+    } catch (e) {
+      setState('idle');
+      setError(e instanceof Error ? e.message : 'Could not send the request.');
+    }
+  }
+
+  if (state === 'pending') {
+    return (
+      <ThemedText themeColor="textSecondary" style={styles.text}>
+        Friend request sent. If {name} accepts, you can message and call each other.
+      </ThemedText>
+    );
+  }
+  if (state === 'friends') {
+    return (
+      <ThemedText themeColor="textSecondary" style={styles.text}>
+        🎉 You and {name} are now friends. Find them in the Friends tab.
+      </ThemedText>
+    );
+  }
+  return (
+    <View style={styles.rating}>
+      <Button title={`👥 Add ${name} as a friend`} variant="secondary" loading={state === 'sending'} onPress={add} />
       {error && <ThemedText style={styles.error}>{error}</ThemedText>}
     </View>
   );

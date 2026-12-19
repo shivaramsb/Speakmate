@@ -97,7 +97,7 @@ export default function SearchScreen() {
             Finding a partner…
           </ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.text}>
-            Looking for {levelLabel.toLowerCase()} speakers · {seconds}s
+            Looking for {profile?.women_only ? 'women ' : ''}{levelLabel.toLowerCase()} speakers · {seconds}s
           </ThemedText>
           {seconds >= 60 && (
             <ThemedText type="small" themeColor="textSecondary" style={styles.text}>

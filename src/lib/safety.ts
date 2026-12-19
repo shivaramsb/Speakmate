@@ -6,6 +6,7 @@ export const REPORT_REASONS = [
   { value: 'hate', label: 'Hate speech or discrimination' },
   { value: 'spam', label: 'Spam, scam or selling something' },
   { value: 'underage', label: 'Seems to be under 18' },
+  { value: 'fake_profile', label: 'Fake profile (e.g. not a woman in women-only)' },
   { value: 'other', label: 'Something else' },
 ] as const;
 

@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-nativ
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { setupLiveKit } from '@/lib/livekit-setup';
+import { onIncomingCalls } from '@/lib/friends';
 import { listenForNotificationTaps, registerPushToken } from '@/lib/notifications';
 import { identifyPurchaser } from '@/lib/purchases';
 
@@ -43,6 +44,15 @@ function RootNavigator() {
     return listenForNotificationTaps((url) => router.push(url as never));
   }, [ready]);
 
+  // A friend calling while the app is open: show the ringing screen straight away.
+  const canTakeCalls = ready && Boolean(profile?.about_completed_at);
+  useEffect(() => {
+    if (!canTakeCalls || !userId) return;
+    return onIncomingCalls(userId, (matchId) =>
+      router.push({ pathname: '/incoming', params: { matchId } }),
+    );
+  }, [canTakeCalls, userId]);
+
   if (loading) {
     return (
       <View style={styles.loading}>
@@ -74,12 +84,15 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn && hasProfile && aboutDone}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="edit-about" />
+        <Stack.Screen name="privacy-settings" />
         <Stack.Screen name="search" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="blocked" />
         <Stack.Screen name="delete-account" />
         <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
         <Stack.Screen name="practice" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="call" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="chat" />
+        <Stack.Screen name="incoming" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       </Stack.Protected>
     </Stack>
   );
