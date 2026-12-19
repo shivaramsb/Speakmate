@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { setupLiveKit } from '@/lib/livekit-setup';
 import { onIncomingCalls } from '@/lib/friends';
 import { listenForNotificationTaps, registerPushToken } from '@/lib/notifications';
+import { startHeartbeat } from '@/lib/presence';
 import { identifyPurchaser } from '@/lib/purchases';
 
 setupLiveKit();
@@ -41,7 +42,13 @@ function RootNavigator() {
   useEffect(() => {
     if (!ready) return;
     registerPushToken();
-    return listenForNotificationTaps((url) => router.push(url as never));
+    // "Online now" counts: tell the server we're here while the app is open.
+    const stopHeartbeat = startHeartbeat();
+    const stopTaps = listenForNotificationTaps((url) => router.push(url as never));
+    return () => {
+      stopHeartbeat();
+      stopTaps();
+    };
   }, [ready]);
 
   // A friend calling while the app is open: show the ringing screen straight away.

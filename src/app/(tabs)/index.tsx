@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NotificationPrompt } from '@/components/notification-prompt';
+import { OnlineNow } from '@/components/online-now';
 import { ProgressCard } from '@/components/progress-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -51,6 +52,8 @@ export default function HomeScreen() {
               Level: {levelLabel} · change it in Profile
             </ThemedText>
           </View>
+
+          <OnlineNow levelLabel={levelLabel} />
 
           {stats && <ProgressCard stats={stats} />}
 
