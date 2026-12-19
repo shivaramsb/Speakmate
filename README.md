@@ -29,6 +29,15 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
 - **Phrases to try** in calls: 1–2 of your saved phrases under the topic card (only you see them)
 - **Share a badge**: tap an earned badge for a branded card, shared as an image (react-native-view-shot + expo-sharing; text on web)
 - **Badges**: 18 badges for calls, minutes, streaks, friends, leagues, saved phrases and reviews; "🎉 New badge" banner on Home
+- **Group rooms** (👨‍👩‍👧 English club): 3–5 people at the same level
+  - Start a room with **your own name** (+ optional description) or a suggested topic; **Public** (your level) or **Friends only**; your friends get a push (max once an hour)
+  - In the room: people cards with speaking light and talk time, ✋ raise hand queue, 👏😂👍❤️🤔 reactions, "need an idea?" topic card, gentle "let others speak" nudge, mute/leave, XP summary at the end
+  - Host: 🔒 lock room, turn off someone's mic, remove someone (server-side via the group-room function)
+  - Safety: room names checked on the server (no links, phone numbers, emails, social handles, dating/sexual words); room rules to agree once; new accounts (under 1 day, no calls) and low-rated users can't start rooms; same block/suspension/women-only rules as calls; mute for me, block, report anyone; 2 reports remove someone; report a room (2 reports hide it); max 5 rooms an hour
+  - Time in rooms counts for XP, streaks and leagues (max 35 leaderboard XP per room per week)
+- **Invite a friend** (🎁): personal 6-letter code to share; the friend gets 7 days of Premium immediately, the inviter gets 7 days (with a push) when the friend finishes their first 2+ minute call; codes usable in the first 14 days, max 10 rewards; free days kept separate from paid subscriptions (premium_grants)
+- **Call history** (📜): last 50 calls with partner, date, talk time and topics talked about; "Call again" and 💬 for friends, "Add friend" (within 7 days), "Block"
+- **Store rating prompt**: after a 👍 call of 3+ minutes, once you've had 3+ calls, at most every 90 days (expo-store-review; the store decides whether to show it)
 - **Progress**: XP and levels, daily streaks (2+ minute call per day), total minutes talked
 - **Safety**:
   - Report during or after a call (reporting also blocks)

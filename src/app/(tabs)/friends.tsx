@@ -61,6 +61,7 @@ export default function FriendsScreen() {
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.content}>
           <ThemedText type="title">Friends</ThemedText>
+          <Button title="📜 Call history: add or call past partners" variant="secondary" onPress={() => router.push('/history')} />
           {error && <ThemedText style={styles.error}>{error}</ThemedText>}
           {rows === null && <ActivityIndicator />}
 

@@ -23,6 +23,7 @@ import { onCallEnded, sendFriendRequest } from '@/lib/friends';
 import { endMatch, getCallToken } from '@/lib/matching';
 import { formatDuration, ratePartner, startMatch, STREAK_MINUTES, xpForCall } from '@/lib/progress';
 import { blockUser } from '@/lib/safety';
+import { maybeAskForReview } from '@/lib/store-review';
 
 import { CallFeedbackButton, CallFeedbackToggle } from './call-feedback';
 import { PartnerCard } from './partner-card';
@@ -215,7 +216,7 @@ export function CallScreen({ prepare, cleanup, Room }: Props) {
           />
         )}
         {!direct && partnerName && matchId && startedAt && safety === 'none' && (
-          <RatePartner matchId={matchId} name={partnerName} />
+          <RatePartner matchId={matchId} name={partnerName} talkSeconds={ended.talkSeconds} />
         )}
         {!direct && partnerName && partnerId && matchId && ended.talkSeconds >= 60 && safety === 'none' && (
           <AddFriend matchId={matchId} partnerId={partnerId} name={partnerName} />
@@ -419,7 +420,7 @@ function CallSummary({ seconds }: { seconds: number }) {
 }
 
 /** Thumbs up / down for the partner. Low-rated users are matched last. */
-function RatePartner({ matchId, name }: { matchId: string; name: string }) {
+function RatePartner({ matchId, name, talkSeconds }: { matchId: string; name: string; talkSeconds: number }) {
   const [choice, setChoice] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -428,6 +429,8 @@ function RatePartner({ matchId, name }: { matchId: string; name: string }) {
     setError(null);
     try {
       await ratePartner(matchId, positive);
+      // A good call is the right moment to ask for a store rating (rarely; the store decides).
+      if (positive) setTimeout(() => maybeAskForReview(talkSeconds), 1500);
     } catch (e) {
       setChoice(null);
       setError(e instanceof Error ? e.message : 'Could not save your rating.');

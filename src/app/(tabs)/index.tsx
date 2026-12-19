@@ -95,6 +95,7 @@ export default function HomeScreen() {
 
           <View style={styles.actions}>
             <Button title="Find a partner" onPress={() => router.push('/search')} />
+            <Button title="👨‍👩‍👧 Group rooms (English club)" variant="secondary" onPress={() => router.push('/groups')} />
             <Button title="🤖 Practise with AI" variant="secondary" onPress={() => router.push('/practice')} />
             <View style={styles.row}>
               <Button title="📒 My phrases" variant="secondary" onPress={() => router.push('/phrases')} style={styles.flex} />
@@ -105,6 +106,7 @@ export default function HomeScreen() {
                 style={styles.flex}
               />
             </View>
+            <Button title="🎁 Invite a friend: you both get 7 days of Premium" variant="link" onPress={() => router.push('/invite')} />
           </View>
         </ScrollView>
       </SafeAreaView>

@@ -59,6 +59,8 @@ export default function ProfileScreen() {
         <View style={styles.section}>
           <Button title="About you: interests & goals" variant="secondary" onPress={() => router.push('/edit-about')} />
           <Button title="⭐ SpeakMate Premium" onPress={() => router.push('/premium')} />
+          <Button title="🎁 Invite friends: get Premium free" variant="secondary" onPress={() => router.push('/invite')} />
+          <Button title="📜 Call history" variant="secondary" onPress={() => router.push('/history')} />
           <Button title="🔒 Privacy & safety" variant="secondary" onPress={() => router.push('/privacy-settings')} />
           <Button title="Sign out" variant="secondary" onPress={signOut} />
         </View>

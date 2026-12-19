@@ -108,13 +108,23 @@ export default function PremiumScreen() {
                 ⭐ YOU HAVE PREMIUM
               </ThemedText>
               <ThemedText>
-                {plan.renewsAt
-                  ? `Renews or ends on ${plan.renewsAt.toLocaleDateString()}.`
-                  : 'Thank you for supporting SpeakMate!'}
+                {plan.freeUntil
+                  ? `Free from invites until ${plan.freeUntil.toLocaleDateString()}. Subscribe to keep it after that.`
+                  : plan.renewsAt
+                    ? `Renews or ends on ${plan.renewsAt.toLocaleDateString()}.`
+                    : 'Thank you for supporting SpeakMate!'}
               </ThemedText>
-              <Button title="Manage subscription" variant="link" onPress={() => openLink(MANAGE_URL)} style={styles.left} />
+              {!plan.freeUntil && (
+                <Button title="Manage subscription" variant="link" onPress={() => openLink(MANAGE_URL)} style={styles.left} />
+              )}
             </View>
           )}
+
+          <Button
+            title="🎁 Invite a friend: you both get 7 days free"
+            variant="secondary"
+            onPress={() => router.push('/invite')}
+          />
 
           <View style={styles.benefits}>
             {PREMIUM_BENEFITS.map((b) => (

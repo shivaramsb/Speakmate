@@ -9,13 +9,16 @@ import { useTheme } from '@/hooks/use-theme';
 import { REPORT_REASONS, reportUser, type ReportReason } from '@/lib/safety';
 
 type Props = {
-  matchId: string;
+  /** The 1:1 call to report from. Not needed when `submit` is given (e.g. group rooms). */
+  matchId?: string;
+  /** Custom way to send the report. */
+  submit?: (reason: ReportReason, details: string) => Promise<void>;
   partnerName: string;
   onDone: () => void;
   onCancel: () => void;
 };
 
-export function ReportForm({ matchId, partnerName, onDone, onCancel }: Props) {
+export function ReportForm({ matchId, submit: customSubmit, partnerName, onDone, onCancel }: Props) {
   const theme = useTheme();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
@@ -27,7 +30,8 @@ export function ReportForm({ matchId, partnerName, onDone, onCancel }: Props) {
     setBusy(true);
     setError(null);
     try {
-      await reportUser(matchId, reason, details);
+      if (customSubmit) await customSubmit(reason, details);
+      else if (matchId) await reportUser(matchId, reason, details);
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send the report.');
