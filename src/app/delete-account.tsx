@@ -47,6 +47,10 @@ export default function DeleteAccountScreen() {
               Safety reports are kept without your name. You can sign up again later with the same email, as a
               new account.
             </ThemedText>
+            <ThemedText themeColor="textSecondary">
+              Have Premium? Cancel it first in Google Play (or App Store) → Subscriptions. Deleting your account
+              does not stop the subscription.
+            </ThemedText>
 
             <View style={styles.section}>
               <TextField

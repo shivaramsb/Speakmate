@@ -40,6 +40,7 @@ export default function PracticeScreen() {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
+  const [canUpgrade, setCanUpgrade] = useState(false); // Premium would give more AI practice
 
   const [ending, setEnding] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -105,7 +106,10 @@ export default function PracticeScreen() {
     } catch (e) {
       if (!active.current) return;
       setError(e instanceof Error ? e.message : 'Something went wrong.');
-      if (e instanceof AiError && e.dailyLimit) setLimitReached(true);
+      if (e instanceof AiError && e.dailyLimit) {
+        setLimitReached(true);
+        setCanUpgrade(e.canUpgrade);
+      }
       setStatus('idle');
     }
   }
@@ -205,6 +209,7 @@ export default function PracticeScreen() {
       setFeedback(await aiFeedback(topic, linesRef.current));
     } catch (e) {
       setFeedbackError(e instanceof Error ? e.message : 'Could not get feedback.');
+      if (e instanceof AiError && e.canUpgrade) setCanUpgrade(true);
     }
   }
 
@@ -231,6 +236,7 @@ export default function PracticeScreen() {
           <View style={styles.actions}>
             {(feedback || feedbackError) && (
               <>
+                {canUpgrade && <Button title="⭐ Get Premium" onPress={() => router.replace('/premium')} />}
                 <Button title="Practise again" onPress={() => router.replace('/practice')} />
                 <Button title="Done" variant="secondary" onPress={() => router.back()} />
               </>
@@ -305,7 +311,9 @@ export default function PracticeScreen() {
             {limitReached ? 'Daily AI limit reached' : statusText}
           </ThemedText>
 
-          {typing ? (
+          {limitReached && canUpgrade ? (
+            <Button title="⭐ Get Premium for more practice" onPress={() => router.replace('/premium')} />
+          ) : typing ? (
             <View style={styles.typeRow}>
               <TextInput
                 value={draft}

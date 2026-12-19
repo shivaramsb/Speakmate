@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 
 import type { Level } from '@/constants/levels';
 import { unregisterPushToken } from '@/lib/notifications';
+import { resetPurchaser } from '@/lib/purchases';
 import { supabase } from '@/lib/supabase';
 
 export type Profile = {
@@ -109,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await unregisterPushToken().catch(() => {});
+    await resetPurchaser();
     await supabase.auth.signOut();
   }, []);
 

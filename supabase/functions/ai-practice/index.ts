@@ -11,8 +11,11 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1';
 import { withSupabase } from 'npm:@supabase/server@1';
 
 const MODEL = 'claude-opus-5-5';
-const REPLY_LIMIT = 40; // AI answers per user per day (about 15 minutes of talking)
-const FEEDBACK_LIMIT = 3; // feedback reports per user per day
+// Daily limits per user. Keep in sync with src/constants/plans.ts.
+const LIMITS = {
+  free: { reply: 15, feedback: 1 }, // about one short session a day
+  premium: { reply: 150, feedback: 10 },
+};
 const MAX_MESSAGES = 60;
 const MAX_TEXT = 500;
 // Token savers: the partner only needs the recent conversation to reply, and feedback only
@@ -139,20 +142,27 @@ export default {
       return Response.json({ error: 'Talk a little more to get feedback.' }, { status: 400 });
     }
 
+    const { data: premium } = await ctx.supabaseAdmin.rpc('is_premium', { p_user: userId });
+    const limits = premium === true ? LIMITS.premium : LIMITS.free;
     const { data: allowed, error: quotaError } = await ctx.supabaseAdmin.rpc('use_ai_quota', {
       p_user: userId,
       p_kind: action,
-      p_limit: action === 'reply' ? REPLY_LIMIT : FEEDBACK_LIMIT,
+      p_limit: limits[action],
     });
     if (quotaError) return Response.json({ error: quotaError.message }, { status: 500 });
     if (!allowed) {
       return Response.json(
         {
           code: 'DAILY_LIMIT',
+          premium: premium === true,
           error:
             action === 'reply'
-              ? "You've reached today's AI practice limit. Come back tomorrow, or talk with a real partner!"
-              : "You've used today's feedback reports. Come back tomorrow!",
+              ? premium === true
+                ? "You've reached today's AI practice limit. Come back tomorrow, or talk with a real partner!"
+                : "You've used today's free AI practice. Get Premium for more, or talk with a real partner!"
+              : premium === true
+                ? "You've used today's feedback reports. Come back tomorrow!"
+                : "You've used today's free feedback report. Get Premium for feedback after every session.",
         },
         { status: 429 },
       );

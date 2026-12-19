@@ -7,6 +7,7 @@ import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { setupLiveKit } from '@/lib/livekit-setup';
 import { listenForNotificationTaps, registerPushToken } from '@/lib/notifications';
+import { identifyPurchaser } from '@/lib/purchases';
 
 setupLiveKit();
 
@@ -28,6 +29,12 @@ export default function RootLayout() {
 function RootNavigator() {
   const { loading, session, profile } = useAuth();
   const ready = !loading && Boolean(session && profile?.terms_accepted_at);
+  const userId = session?.user.id;
+
+  // Purchases belong to the SpeakMate account, not just the phone.
+  useEffect(() => {
+    if (userId) identifyPurchaser(userId);
+  }, [userId]);
 
   // Once signed in: keep this device's push token current, and open screens from tapped notifications.
   useEffect(() => {
@@ -63,6 +70,7 @@ function RootNavigator() {
         <Stack.Screen name="search" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="blocked" />
         <Stack.Screen name="delete-account" />
+        <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
         <Stack.Screen name="practice" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="call" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
       </Stack.Protected>

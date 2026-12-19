@@ -12,11 +12,15 @@ export type Feedback = {
   tip: string;
 };
 
-/** An error the screen can show as-is. `dailyLimit` is true when today's free allowance is used up. */
+/**
+ * An error the screen can show as-is. `dailyLimit` is true when today's allowance is used up;
+ * `canUpgrade` when Premium would give more.
+ */
 export class AiError extends Error {
   constructor(
     message: string,
     public dailyLimit = false,
+    public canUpgrade = false,
   ) {
     super(message);
   }
@@ -27,7 +31,8 @@ async function call<T>(body: object): Promise<T> {
   if (error) {
     if (error instanceof FunctionsHttpError) {
       const info = await error.context.json().catch(() => null);
-      throw new AiError(info?.error ?? 'The AI could not answer. Please try again.', info?.code === 'DAILY_LIMIT');
+      const limit = info?.code === 'DAILY_LIMIT';
+      throw new AiError(info?.error ?? 'The AI could not answer. Please try again.', limit, limit && info?.premium === false);
     }
     throw new AiError('Could not reach the server. Check your internet connection.');
   }
