@@ -15,9 +15,19 @@ export type Profile = {
   terms_accepted_at: string | null;
   /** "Someone is looking for a partner" push alerts. */
   partner_alerts: boolean;
+  /** "About you" (keys from src/constants/about.ts). Partners see these in calls. */
+  interests: string[];
+  occupation: string | null;
+  goals: string[];
+  native_language: string | null;
+  /** Set once the user saved or skipped the "About you" step. */
+  about_completed_at: string | null;
 };
 
-const PROFILE_COLUMNS = 'id, display_name, level, age_confirmed_at, terms_accepted_at, partner_alerts';
+export type AboutInput = Pick<Profile, 'interests' | 'occupation' | 'goals' | 'native_language'>;
+
+const PROFILE_COLUMNS =
+  'id, display_name, level, age_confirmed_at, terms_accepted_at, partner_alerts, interests, occupation, goals, native_language, about_completed_at';
 
 type ProfileInput = {
   display_name: string;
@@ -37,6 +47,8 @@ type AuthState = {
   /** Permanently deletes the account on the server, then signs out. */
   deleteAccount: () => Promise<void>;
   setPartnerAlerts: (enabled: boolean) => Promise<void>;
+  /** Saves "About you" (also used for "Skip for now" with empty values). */
+  saveAbout: (values: AboutInput) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -129,6 +141,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session],
   );
 
+  const saveAbout = useCallback(
+    async (values: AboutInput) => {
+      if (!session) throw new Error('Not signed in');
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ ...values, about_completed_at: new Date().toISOString() })
+        .eq('id', session.user.id)
+        .select(PROFILE_COLUMNS)
+        .single();
+      if (error) throw error;
+      setProfile(data as Profile);
+    },
+    [session],
+  );
+
   const deleteAccount = useCallback(async () => {
     const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
     if (error) throw new Error('Could not delete your account. Please try again.');
@@ -137,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ loading, session, profile, saveProfile, signOut, deleteAccount, setPartnerAlerts }}>
+    <AuthContext.Provider value={{ loading, session, profile, saveProfile, signOut, deleteAccount, setPartnerAlerts, saveAbout }}>
       {children}
     </AuthContext.Provider>
   );

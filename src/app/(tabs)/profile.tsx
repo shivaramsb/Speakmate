@@ -57,6 +57,7 @@ export default function ProfileScreen() {
         {Platform.OS !== 'web' && <NotificationSettings partnerAlerts={profile.partner_alerts} onPartnerAlerts={setPartnerAlerts} />}
 
         <View style={styles.section}>
+          <Button title="About you: interests & goals" variant="secondary" onPress={() => router.push('/edit-about')} />
           <Button title="⭐ SpeakMate Premium" onPress={() => router.push('/premium')} />
           <Button title="Blocked users" variant="secondary" onPress={() => router.push('/blocked')} />
           <Button title="Sign out" variant="secondary" onPress={signOut} />

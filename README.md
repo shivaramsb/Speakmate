@@ -9,7 +9,8 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
 ### Done
 - **Login**: Continue with Google, or email with a 6-digit code; plus profile setup (first name and English level: beginner, intermediate or advanced)
 - **18+ confirmation** and acceptance of the Terms of Use and Privacy Policy
-- **Partner matching**: "Find a partner" pairs two people at the same level who are searching at the same time
+- **Partner matching**: "Find a partner" pairs two people at the same level who are searching at the same time; prefers a different native language and shared interests
+- **About you** (after sign-up, editable in Profile): interests, occupation, goals, native language (private); partner card in calls ("You both like …"); AI practice personalised
 - **Private voice calls** for each pair, with secure call tokens issued by the server
 - **Call screen**: partner's name, call timer, mute, end call, speaking indicators, "partner didn't join" and "partner left" handling
 - **Topic cards**: both people see the same conversation prompt for their level; either can tap "Next topic"

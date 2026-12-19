@@ -36,3 +36,12 @@ export async function getCallToken(matchId: string): Promise<{ token: string; ur
   }
   return data as { token: string; url: string };
 }
+
+export type PartnerCard = { display_name: string; interests: string[]; occupation: string | null; goals: string[] };
+
+/** What the user may see about their partner in this call (name, interests, what they do, goals). */
+export async function getPartnerCard(matchId: string): Promise<PartnerCard | null> {
+  const { data, error } = await supabase.rpc('partner_card', { p_match_id: matchId });
+  if (error) return null;
+  return ((data as PartnerCard[] | null) ?? [])[0] ?? null;
+}

@@ -32,12 +32,23 @@ const LEVEL_STYLE: Record<string, string> = {
 
 type Line = { role: 'learner' | 'partner'; text: string };
 
-function replySystem(name: string, level: string, topic: string) {
+/** "About you" from the profile, as a line for the prompt (keys like study_abroad become "study abroad"). */
+function aboutLearner(p: { interests?: string[]; occupation?: string | null; goals?: string[] }) {
+  const words = (list?: string[]) => (list ?? []).map((k) => k.replace(/_/g, ' ')).join(', ');
+  const parts = [
+    p.occupation && p.occupation !== 'other' ? `occupation: ${p.occupation.replace(/_/g, ' ')}` : '',
+    p.interests?.length ? `interests: ${words(p.interests)}` : '',
+    p.goals?.length ? `learning English for: ${words(p.goals)}` : '',
+  ].filter(Boolean);
+  return parts.length ? `\nAbout the learner (use it to make the chat relevant and personal, without listing it back to them): ${parts.join('; ')}.\n` : '';
+}
+
+function replySystem(name: string, level: string, topic: string, about: string) {
   return `You are Sam, a friendly English conversation partner in SpeakMate, an app where people practise speaking English.
 You are talking by voice with ${name}. Your words are read aloud by text-to-speech, and the learner's words reach you through speech recognition.
 
 ${LEVEL_STYLE[level] ?? LEVEL_STYLE.intermediate}
-
+${about}
 Today's topic: "${topic}". Start with it, but follow the conversation naturally if the learner changes the subject.
 
 How to talk:
@@ -80,7 +91,7 @@ export default {
     // RLS: this returns only the caller's own profile.
     const { data: profile } = await ctx.supabase
       .from('profiles')
-      .select('display_name, level')
+      .select('display_name, level, interests, occupation, goals')
       .eq('id', userId)
       .maybeSingle();
     if (!profile) return Response.json({ error: 'Profile not found' }, { status: 404 });
@@ -143,7 +154,7 @@ export default {
           ...common,
           max_tokens: 1000, // replies are 1-3 sentences; this also caps any thinking
           output_config: { effort: 'low' }, // quick replies matter more than deep reasoning here
-          system: replySystem(profile.display_name, profile.level, topic),
+          system: replySystem(profile.display_name, profile.level, topic, aboutLearner(profile)),
           messages,
         });
         const text = response.stop_reason === 'refusal' ? '' : textOf(response);

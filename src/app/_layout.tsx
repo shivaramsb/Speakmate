@@ -54,6 +54,8 @@ function RootNavigator() {
   const signedIn = Boolean(session);
   // Setup is finished once the user has a name, a level, and has confirmed 18+ / accepted the terms.
   const hasProfile = Boolean(profile?.age_confirmed_at && profile?.terms_accepted_at);
+  // "About you" (interests etc.) is asked once; saving or skipping both count as done.
+  const aboutDone = Boolean(profile?.about_completed_at);
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -65,8 +67,13 @@ function RootNavigator() {
         <Stack.Screen name="profile-setup" />
       </Stack.Protected>
 
-      <Stack.Protected guard={signedIn && hasProfile}>
+      <Stack.Protected guard={signedIn && hasProfile && !aboutDone}>
+        <Stack.Screen name="about-you" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={signedIn && hasProfile && aboutDone}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="edit-about" />
         <Stack.Screen name="search" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="blocked" />
         <Stack.Screen name="delete-account" />

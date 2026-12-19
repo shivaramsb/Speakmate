@@ -24,6 +24,7 @@ import { formatDuration, ratePartner, startMatch, STREAK_MINUTES, xpForCall } fr
 import { blockUser } from '@/lib/safety';
 
 import { CallFeedbackButton, CallFeedbackToggle } from './call-feedback';
+import { PartnerCard } from './partner-card';
 import { ReportForm } from './report-form';
 import { TopicCard } from './topic-card';
 
@@ -305,6 +306,7 @@ function CallControls({
         {status}
       </ThemedText>
       {partner && startedAt && <CallTimer startedAt={startedAt} />}
+      {partner && <PartnerCard matchId={matchId} />}
       {partner && <TopicCard matchId={matchId} level={level} />}
       <AudioUnlock />
       <View style={styles.indicators}>
