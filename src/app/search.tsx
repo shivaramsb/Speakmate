@@ -10,9 +10,12 @@ import { LEVELS } from '@/constants/levels';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { findMatch, leaveQueue } from '@/lib/matching';
+import { notifyPartners } from '@/lib/notifications';
 import { suspendedUntil } from '@/lib/safety';
 
 const POLL_MS = 3000;
+/** If nobody is found by then, alert offline users at this level (rate-limited on the server). */
+const ALERT_AFTER_MS = 8000;
 
 export default function SearchScreen() {
   const { profile } = useAuth();
@@ -49,11 +52,15 @@ export default function SearchScreen() {
 
     poll();
     const clock = setInterval(() => setSeconds((s) => s + 1), 1000);
+    const alert = setTimeout(() => {
+      if (active && !matched.current) notifyPartners();
+    }, ALERT_AFTER_MS);
 
     return () => {
       active = false;
       clearTimeout(timer);
       clearInterval(clock);
+      clearTimeout(alert);
       if (!matched.current) leaveQueue();
     };
   }, []);

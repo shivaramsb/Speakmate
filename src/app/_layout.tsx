@@ -1,10 +1,12 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { useEffect } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 import { ActivityIndicator, StyleSheet, useColorScheme, View } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { setupLiveKit } from '@/lib/livekit-setup';
+import { listenForNotificationTaps, registerPushToken } from '@/lib/notifications';
 
 setupLiveKit();
 
@@ -25,6 +27,14 @@ export default function RootLayout() {
 // Shows sign-in, profile setup, or the app depending on the user's state.
 function RootNavigator() {
   const { loading, session, profile } = useAuth();
+  const ready = !loading && Boolean(session && profile?.terms_accepted_at);
+
+  // Once signed in: keep this device's push token current, and open screens from tapped notifications.
+  useEffect(() => {
+    if (!ready) return;
+    registerPushToken();
+    return listenForNotificationTaps((url) => router.push(url as never));
+  }, [ready]);
 
   if (loading) {
     return (

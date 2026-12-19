@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { NotificationPrompt } from '@/components/notification-prompt';
 import { ProgressCard } from '@/components/progress-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -10,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { LEVELS } from '@/constants/levels';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { scheduleStreakReminders } from '@/lib/notifications';
 import { getMyStats, type Stats } from '@/lib/progress';
 
 export default function HomeScreen() {
@@ -22,7 +24,11 @@ export default function HomeScreen() {
     useCallback(() => {
       let active = true;
       getMyStats()
-        .then((s) => active && setStats(s))
+        .then((s) => {
+          if (!active) return;
+          setStats(s);
+          scheduleStreakReminders(s); // keeps tonight's reminder in sync with today's practice
+        })
         .catch((e) => console.warn('Could not load stats', e));
       return () => {
         active = false;
@@ -47,6 +53,8 @@ export default function HomeScreen() {
           </View>
 
           {stats && <ProgressCard stats={stats} />}
+
+          <NotificationPrompt onEnabled={() => stats && scheduleStreakReminders(stats)} />
 
           <Button title="Find a partner" onPress={() => router.push('/search')} />
         </ScrollView>

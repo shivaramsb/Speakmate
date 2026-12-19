@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import type { Level } from '@/constants/levels';
+import { unregisterPushToken } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
 
 export type Profile = {
@@ -11,9 +12,11 @@ export type Profile = {
   /** Set when the user confirmed they are 18+ and accepted the Terms and Privacy Policy. */
   age_confirmed_at: string | null;
   terms_accepted_at: string | null;
+  /** "Someone is looking for a partner" push alerts. */
+  partner_alerts: boolean;
 };
 
-const PROFILE_COLUMNS = 'id, display_name, level, age_confirmed_at, terms_accepted_at';
+const PROFILE_COLUMNS = 'id, display_name, level, age_confirmed_at, terms_accepted_at, partner_alerts';
 
 type ProfileInput = {
   display_name: string;
@@ -32,6 +35,7 @@ type AuthState = {
   signOut: () => Promise<void>;
   /** Permanently deletes the account on the server, then signs out. */
   deleteAccount: () => Promise<void>;
+  setPartnerAlerts: (enabled: boolean) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -104,8 +108,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    await unregisterPushToken().catch(() => {});
     await supabase.auth.signOut();
   }, []);
+
+  const setPartnerAlerts = useCallback(
+    async (enabled: boolean) => {
+      if (!session) throw new Error('Not signed in');
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({ partner_alerts: enabled })
+        .eq('id', session.user.id)
+        .select(PROFILE_COLUMNS)
+        .single();
+      if (error) throw error;
+      setProfile(data as Profile);
+    },
+    [session],
+  );
 
   const deleteAccount = useCallback(async () => {
     const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
@@ -115,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ loading, session, profile, saveProfile, signOut, deleteAccount }}>
+    <AuthContext.Provider value={{ loading, session, profile, saveProfile, signOut, deleteAccount, setPartnerAlerts }}>
       {children}
     </AuthContext.Provider>
   );

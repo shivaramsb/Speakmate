@@ -20,13 +20,13 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
   - Block, plus a Blocked users list with unblock
   - Automatic 7-day suspension after reports from 3 different people
   - Low-rated users are matched last
+- **Push notifications**: "Someone wants to practise!" alert to people at the same level when someone is waiting for a partner (rate-limited), daily 7 PM streak reminders, on/off switches in Profile; tapping an alert opens partner search
 - **Account**: change level, blocked users, sign out, delete account (in the app or via the website)
 - **Website** ([docs/](docs/), GitHub Pages): Privacy Policy, Terms of Use, account deletion
 - **Branding**: teal and coral theme, light and dark mode, two-bubble app icon and splash screen
 - **Web version** for testing on a PC (calls work in Chrome)
 
 ### In progress
-- Push notifications ("people are online now", streak reminders)
 - AI practice partner when nobody is online
 - AI feedback after calls (grammar, better phrases, fluency score), as a premium feature
 - Google and phone number login
@@ -35,7 +35,7 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
 ## Setup
 
 1. Install [Node.js LTS](https://nodejs.org), then run `npm install`.
-2. Copy `.env.example` to `.env` and fill in your Supabase and LiveKit values.
+2. Copy `.env.example` to `.env` and fill in your Supabase URL and publishable key.
 3. Copy `.env.server.example` to `.env.server` and fill in your LiveKit API key and secret.
    This file is secret: it is git-ignored and is never bundled into the app.
 4. Set up Supabase: see [supabase/SETUP.md](supabase/SETUP.md).

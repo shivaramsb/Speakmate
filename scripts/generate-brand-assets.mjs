@@ -74,3 +74,6 @@ render(svg(background(220) + mark({ scale: 0.92, gapColor: BRAND.teal })), 48, '
 
 // Website (docs/) icon: rounded square.
 render(svg(background(220) + mark({ scale: 0.92, gapColor: BRAND.teal })), 128, 'docs/icon.png');
+
+// Android status-bar notification icon: all white on transparent (Android tints it).
+render(svg(monochromeMark(1)), 96, 'assets/images/notification-icon.png');

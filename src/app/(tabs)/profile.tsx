@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LevelPicker } from '@/components/level-picker';
@@ -11,10 +11,17 @@ import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/app-info';
 import type { Level } from '@/constants/levels';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import {
+  enableNotifications,
+  getNotificationPermission,
+  getRemindersEnabled,
+  setRemindersEnabled,
+} from '@/lib/notifications';
 import { openLink } from '@/lib/open-link';
+import { getMyStats } from '@/lib/progress';
 
 export default function ProfileScreen() {
-  const { session, profile, saveProfile, signOut } = useAuth();
+  const { session, profile, saveProfile, signOut, setPartnerAlerts } = useAuth();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,6 +54,8 @@ export default function ProfileScreen() {
           {error && <ThemedText style={styles.error}>{error}</ThemedText>}
         </View>
 
+        {Platform.OS !== 'web' && <NotificationSettings partnerAlerts={profile.partner_alerts} onPartnerAlerts={setPartnerAlerts} />}
+
         <View style={styles.section}>
           <Button title="Blocked users" variant="secondary" onPress={() => router.push('/blocked')} />
           <Button title="Sign out" variant="secondary" onPress={signOut} />
@@ -67,6 +76,89 @@ export default function ProfileScreen() {
   );
 }
 
+function NotificationSettings({
+  partnerAlerts,
+  onPartnerAlerts,
+}: {
+  partnerAlerts: boolean;
+  onPartnerAlerts: (enabled: boolean) => Promise<void>;
+}) {
+  const [permission, setPermission] = useState<'granted' | 'denied' | 'undetermined' | null>(null);
+  const [reminders, setReminders] = useState(true);
+
+  useEffect(() => {
+    getNotificationPermission().then(setPermission);
+    getRemindersEnabled().then(setReminders);
+  }, []);
+
+  if (permission === null) return null;
+
+  if (permission !== 'granted') {
+    return (
+      <View style={styles.section}>
+        <ThemedText type="smallBold">Notifications</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {permission === 'denied'
+            ? 'Notifications are off. Turn them on in your phone settings for SpeakMate.'
+            : 'Get partner alerts and streak reminders.'}
+        </ThemedText>
+        {permission === 'undetermined' && (
+          <Button
+            title="Turn on notifications"
+            variant="secondary"
+            onPress={async () => setPermission((await enableNotifications()) ? 'granted' : 'denied')}
+          />
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="smallBold">Notifications</ThemedText>
+      <SettingRow
+        label="Partner alerts"
+        hint="When someone at your level wants to talk"
+        value={partnerAlerts}
+        onChange={(v) => onPartnerAlerts(v).catch(() => {})}
+      />
+      <SettingRow
+        label="Streak reminders"
+        hint="A reminder at 7 PM if you haven't practised"
+        value={reminders}
+        onChange={async (v) => {
+          setReminders(v);
+          await setRemindersEnabled(v, v ? await getMyStats().catch(() => null) : null);
+        }}
+      />
+    </View>
+  );
+}
+
+function SettingRow({
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <View style={styles.settingRow}>
+      <View style={styles.flex}>
+        <ThemedText>{label}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {hint}
+        </ThemedText>
+      </View>
+      <Switch value={value} onValueChange={onChange} accessibilityLabel={label} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1, flexDirection: 'row', justifyContent: 'center' },
   safeArea: {
@@ -79,6 +171,8 @@ const styles = StyleSheet.create({
   },
   header: { gap: Spacing.one },
   section: { gap: Spacing.two },
+  settingRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  flex: { flex: 1 },
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing.two },
   error: { color: '#D93636' },
 });
