@@ -19,11 +19,18 @@ import {
 } from '@/lib/notifications';
 import { openLink } from '@/lib/open-link';
 import { getMyStats } from '@/lib/progress';
+import { amIAdmin } from '@/lib/admin';
 
 export default function ProfileScreen() {
   const { session, profile, saveProfile, signOut, setPartnerAlerts } = useAuth();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // The admin button only shows for admins; the server checks again on every admin action.
+  useEffect(() => {
+    amIAdmin().then(setIsAdmin);
+  }, []);
 
   if (!profile) return null;
 
@@ -62,6 +69,7 @@ export default function ProfileScreen() {
           <Button title="🎁 Invite friends: get Premium free" variant="secondary" onPress={() => router.push('/invite')} />
           <Button title="📜 Call history" variant="secondary" onPress={() => router.push('/history')} />
           <Button title="🔒 Privacy & safety" variant="secondary" onPress={() => router.push('/privacy-settings')} />
+          {isAdmin && <Button title="🛡️ Admin dashboard" variant="secondary" onPress={() => router.push('/admin')} />}
           <Button title="Sign out" variant="secondary" onPress={signOut} />
         </View>
 

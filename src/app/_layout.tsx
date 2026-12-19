@@ -101,6 +101,8 @@ function RootNavigator() {
         <Stack.Screen name="group" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="search" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="blocked" />
+        <Stack.Screen name="admin" />
+        <Stack.Screen name="admin-user" />
         <Stack.Screen name="delete-account" />
         <Stack.Screen name="premium" options={{ presentation: 'modal' }} />
         <Stack.Screen name="practice" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />

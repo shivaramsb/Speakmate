@@ -44,6 +44,7 @@ Built with **React Native + Expo** (Android and iOS), **Supabase** (login, datab
   - Block, plus a Blocked users list with unblock
   - Automatic 7-day suspension after reports from 3 different people
   - Low-rated users are matched last
+- **🛡️ Admin dashboard** (Profile → Admin dashboard, only for accounts in the `admins` table): overview counts; report queue grouped by person (most reporters and serious reasons first); person page with reports, where they happened, call length, reporter's report count (spots false reporters), ratings, blocks and admin history; dismiss / warn (push) / suspend 1-7-30 days / ban / lift; dismiss a single report; find anyone by name or email; suspended list (automatic vs admin); reported group rooms (restore or close); audit log of every admin action. Every admin function is checked on the server. Add an admin once in the SQL Editor: `insert into public.admins (user_id) select id from auth.users where email = 'you@example.com';`
 - **Push notifications**: "Someone wants to practise!" alert to people at the same level when someone is waiting for a partner (rate-limited), daily 7 PM streak reminders, on/off switches in Profile; tapping an alert opens partner search
 - **AI practice partner** ("Sam", Claude): voice conversation on a topic for your level when nobody is online or anytime; speech-to-text with pause detection, natural voice, tap a line to replay it slower, or type instead; offered automatically after 15 s of searching
 - **AI feedback** after an AI session: fluency score, corrections, useful phrases and a tip
